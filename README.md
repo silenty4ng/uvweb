@@ -1,0 +1,54 @@
+# UV-K10 Pro Web CPS
+
+基于 Vue 3 + TDesign 的 UV-K10 Pro 网页写频工具，支持 Web Bluetooth 与 Web Serial 两种连接模式。
+
+## 运行
+
+```bash
+npm install
+npm run dev
+```
+
+打开 `http://localhost:5173`。也可以使用生产模式：
+
+```bash
+npm run build
+npm start
+```
+
+打开 `http://localhost:3000`。`npm start` 只是 `vite preview` 的静态预览；中继台与分享码接口由前端直连 `https://rr.vicicode.cn` 和 `https://api.vicicode.cn`，不需要本地代理。
+
+## 浏览器与设备
+
+- 仅支持 Chrome / Edge，且必须使用 `localhost` 或 HTTPS。
+- Web Bluetooth：点击“读取设备”或“写入设备”后在浏览器设备选择器中选手台。
+- Web Serial：用 USB 线连接手台，点击设备操作后在浏览器串口选择器中选对应端口（38400/8N1）。
+- 配置数据保存在浏览器本地；连接设备不会被保存。每次设备操作都会重新选择设备，操作结束后自动断开。
+- 串口模式首版不支持带写频密码的手台。
+- APRS 消息发送与定位同步在蓝牙与 USB 串口下都可用：串口分别使用 733/734 报文与带定位字段的 700 握手。
+
+## 功能
+
+- 信道：999 槽分页、读取/写入设备、新增/编辑/删除/移动、批量修改；写入时按官方 CPS 重建 0x11000 标志表和相关扫描表成员。
+- VFO / 收音机：14 个 VFO 槽与 FM/LW/MW/SW 四组收音机频率读写。
+- 设置：总体、按键、DTMF、5tone、APRS、隐藏参数、联系人、频段组、扫描列表、预设短信、开机图片；高级 tab 在日志面板“清空”上 10 秒内连点 10 次解锁。
+- 备份：配置区备份/恢复到缓存、2MB 整片镜像备份/恢复。
+- 扩展：APRS 消息、浏览器定位同步、中继台查询导入、分享码发布/读取/海报；分享发布只提交 `info`。
+
+## 无硬件调试
+
+```bash
+npm run dev
+# 打开 http://localhost:5173/?mock=1
+```
+
+`mock=1` 时使用内置假设备，可验证读取、编辑、写入、备份、分享等完整流程。
+
+## 测试
+
+```bash
+npm test
+npm run build
+```
+
+测试覆盖 BLE 黄金帧、串口 XOR/CRC 帧、信道/亚音/中文名称编解码、传输模式选择。
