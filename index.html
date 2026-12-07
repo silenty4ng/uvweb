@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UVWEB</title>
+    <script>
+      // 首屏前同步应用主题，避免暗色用户看到白屏闪烁
+      (function () {
+        try {
+          var saved = localStorage.getItem('uvk10p-theme-mode')
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+          if (dark) {
+            var el = document.documentElement
+            el.classList.add('dark', 'theme-mode-dark')
+            el.style.colorScheme = 'dark'
+          }
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

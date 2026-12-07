@@ -615,3 +615,183 @@ input.short,
 @media (max-width: 640px) {
   .t-drawer__body { padding: 0 !important; }
 }
+
+/* ============================================================
+   Dark mode
+   html.theme-mode-dark：TDesign 官方暗色 token（组件库自身规则）
+   html.dark：本站自定义 token 与硬编码亮色修复
+   两者始终同时挂载在 <html> 上
+   ============================================================ */
+
+html.dark {
+  color-scheme: dark;
+
+  --uv-brand: #3b82f6;
+  --uv-brand-strong: #60a5fa;
+  --uv-brand-soft: rgba(59, 130, 246, .16);
+  --uv-ink: #e6eaf2;
+  --uv-nav: #10141d;
+  --uv-nav-line: #232a38;
+  --uv-surface: #151a24;
+  --uv-bg: #0d1117;
+  --uv-line: #262d3c;
+  --uv-line-soft: #1e2532;
+  --uv-text: #e6eaf2;
+  --uv-text-2: #9aa4b5;
+  --uv-muted: #8b95a7;
+  --uv-faint: #647083;
+  --uv-ok: #34d399;
+  --uv-warn: #fbbf24;
+  --uv-danger: #f87171;
+  --uv-shadow-card: 0 1px 2px rgba(0, 0, 0, .3), 0 1px 3px rgba(0, 0, 0, .24);
+  --uv-shadow-pop: 0 18px 48px rgba(0, 0, 0, .5);
+
+  /* 覆盖 :root 中的 TDesign 亮色对齐值（:root 与 .theme-mode-dark 同优先级，
+     本站样式在其后加载会赢，因此暗色值必须在此以更高优先级重新声明） */
+  --td-brand-color: #3b82f6;
+  --td-brand-color-hover: #60a5fa;
+  --td-brand-color-active: #2563eb;
+  --td-brand-color-focus: rgba(59, 130, 246, .24);
+  --td-brand-color-light: rgba(59, 130, 246, .16);
+  --td-text-color-primary: #e6eaf2;
+  --td-text-color-secondary: #9aa4b5;
+  --td-text-color-placeholder: #647083;
+  --td-border-level-1-color: #262d3c;
+  --td-component-border: #262d3c;
+  --td-bg-color-page: #0d1117;
+  --td-bg-color-container: #151a24;
+}
+
+/* ---------- Dark: app shell ---------- */
+
+html.dark .app-shell {
+  background:
+    radial-gradient(1200px 480px at 18% -8%, rgba(37, 99, 235, .09) 0%, rgba(37, 99, 235, 0) 62%),
+    var(--uv-bg);
+}
+
+html.dark .app-header { background: rgba(13, 17, 23, .86); }
+html.dark .brand-mark { box-shadow: 0 6px 14px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .18); }
+html.dark .crumb-sep { color: #3a4356; }
+
+html.dark .app-aside .t-menu__item:hover { background: rgba(255, 255, 255, .05); color: var(--uv-ink); }
+
+/* ---------- Dark: form controls ---------- */
+
+html.dark .input { border-color: #2c3444; background-color: #10151f; }
+html.dark .input:hover { border-color: #3a4356; }
+html.dark .input:focus,
+html.dark .input:focus-visible { box-shadow: 0 0 0 3px rgba(59, 130, 246, .2); }
+html.dark .input:disabled { background: #131924; }
+html.dark .derived { background: #10151f; }
+
+/* ---------- Dark: data tables ---------- */
+
+html.dark .grid th { background: #131924; }
+html.dark .grid tbody tr:hover td { background: #171d29; }
+html.dark .grid tr.empty:hover td { background: #171d29; }
+
+/* ---------- Dark: operations ---------- */
+
+html.dark .operation-bar {
+  background: linear-gradient(180deg, rgba(37, 99, 235, .16) 0%, rgba(37, 99, 235, .08) 100%);
+  border-color: rgba(59, 130, 246, .32);
+  color: #93b4fd;
+}
+html.dark .operation-bar .track { background: rgba(59, 130, 246, .22); }
+
+/* ---------- Dark: buttons ---------- */
+
+/* 暗色下“墨色”提交按钮反白，保证与深色背景对比 */
+html.dark .btn-ink.t-button {
+  background: #e2e8f0 !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+html.dark .btn-ink.t-button:hover { background: #cbd5e1 !important; border-color: #cbd5e1 !important; }
+html.dark .btn-ink.t-button:active { background: #94a3b8 !important; border-color: #94a3b8 !important; }
+
+/* ---------- Dark: TDesign cards & misc ---------- */
+
+html.dark .t-card__header { background: transparent; }
+html.dark .t-descriptions__label { background: #131924 !important; }
+
+html.dark .seg-tabs { background: #171d29; }
+html.dark .seg-tabs button:hover { background: #202836; }
+html.dark .seg-tabs button.active { background: #262d3c; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+
+/* ---------- Dark: scrollbars ---------- */
+
+html.dark .app-content::-webkit-scrollbar-thumb,
+html.dark .app-aside .t-menu::-webkit-scrollbar-thumb,
+html.dark .scan-list::-webkit-scrollbar-thumb,
+html.dark .sms-list::-webkit-scrollbar-thumb {
+  background: #2c3444;
+  background-clip: content-box;
+}
+html.dark .app-content::-webkit-scrollbar-thumb:hover,
+html.dark .app-aside .t-menu::-webkit-scrollbar-thumb:hover { background: #3a4356; background-clip: content-box; }
+
+/* ---------- Dark: 各视图 scoped 样式中的硬编码亮色 ---------- */
+
+/* 固件升级 / 中文增强固件：拖拽上传区、警示条、错误文本 */
+html.dark .drop-zone { border-color: #3a4356; background: #10151f; }
+html.dark .drop-zone:hover,
+html.dark .drop-zone.dragging { border-color: var(--uv-brand); background: rgba(59, 130, 246, .1); }
+html.dark .warn-box {
+  background: rgba(251, 146, 60, .1);
+  border-color: rgba(251, 146, 60, .28);
+  color: #fdba74;
+}
+html.dark .err-text { color: #f87171; }
+
+/* 中文增强固件：步骤代码 */
+html.dark .order-step code { background: #1e2532; color: #b8c2d4; }
+
+/* 设置页：扫描列表、成员芯片、频段分组 */
+html.dark .scan-row:hover { background: #171d29; }
+html.dark .member-chip { background: #1e2532; }
+html.dark .member-chip.missing { background: rgba(248, 113, 113, .12); color: #f87171; }
+html.dark .band-group { background: #10151f; }
+html.dark .band { border-color: #2c3444; background: var(--uv-surface); }
+
+/* 收音机：频道卡位 */
+html.dark .slot { background: var(--uv-surface); }
+html.dark .slot:hover { border-color: #3a4356; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+html.dark .slot.empty { background: #10151f; }
+html.dark .slot.vfo { border-color: rgba(59, 130, 246, .4); }
+
+/* 批量写频：信道芯片 */
+html.dark .chip { background: var(--uv-surface); }
+html.dark .chip:hover { border-color: #3a4356; background: #171d29; }
+html.dark .chip.on { border-color: rgba(59, 130, 246, .5); box-shadow: inset 0 0 0 1px rgba(59, 130, 246, .5); }
+
+/* 分享码面板 */
+html.dark .privacy { background: #10151f; }
+html.dark .code-box { border-color: rgba(59, 130, 246, .4); }
+html.dark .share-error { background: rgba(248, 113, 113, .12); color: #f87171; }
+
+/* 定位同步 */
+html.dark .loc-error { background: rgba(248, 113, 113, .12); color: #f87171; }
+html.dark .status-lines strong.err { color: #f87171; }
+
+/* 中继：选中行悬停 */
+html.dark .grid tbody tr.picked:hover td { background: rgba(59, 130, 246, .22); }
+
+/* 进度遮罩 */
+html.dark .overlay { background: rgba(0, 0, 0, .5); }
+html.dark .panel { background: var(--uv-surface); }
+html.dark .panel .track { background: #1e2532; }
+
+/* ---------- Dark: 主题切换按钮 ---------- */
+
+.theme-toggle { margin-left: auto; }
+.theme-toggle .t-icon { font-size: 17px; }
+
+.theme-drawer .t-drawer__body { display: flex; flex-direction: column; }
+.theme-drawer .t-menu { flex: 1; }
+.drawer-foot {
+  padding: 12px 16px;
+  border-top: 1px solid var(--uv-line-soft);
+}

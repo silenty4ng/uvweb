@@ -1,12 +1,15 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { MoonIcon, SunnyIcon } from 'tdesign-icons-vue-next'
 import OperationStatusBar from './components/OperationStatusBar.vue'
 import ProgressOverlay from './components/ProgressOverlay.vue'
+import { useThemeStore } from './stores/theme'
 
 const route = useRoute()
 const router = useRouter()
 const asideOpen = ref(false)
+const theme = useThemeStore()
 
 const groups = [
   {
@@ -66,6 +69,14 @@ function navigate(value) { router.push(value) }
           <span class="nav-icon"></span>
         </t-button>
         <span class="page-title"><template v-if="route.meta.parentPath"><a class="crumb-link" @click="router.push(route.meta.parentPath)">{{ route.meta.parentLabel }}</a><span class="crumb-sep">/</span></template>{{ route.meta.title || '设备与备份' }}</span>
+        <t-tooltip content="切换亮 / 暗模式">
+          <t-button class="theme-toggle" size="small" variant="text" theme="default" @click="theme.toggle()">
+            <template #icon>
+              <SunnyIcon v-if="theme.isDark" />
+              <MoonIcon v-else />
+            </template>
+          </t-button>
+        </t-tooltip>
       </t-header>
       <t-content class="app-content">
         <OperationStatusBar />
@@ -83,6 +94,7 @@ function navigate(value) { router.push(value) }
     size="280px"
     header="导航"
     :footer="false"
+    class="theme-drawer"
     @close="asideOpen = false"
   >
     <t-menu :value="current" width="100%" theme="light" @change="navigate">
@@ -92,5 +104,14 @@ function navigate(value) { router.push(value) }
         </t-menu-item>
       </t-menu-group>
     </t-menu>
+    <div class="drawer-foot">
+      <t-button variant="text" theme="default" @click="theme.toggle()">
+        <template #icon>
+          <SunnyIcon v-if="theme.isDark" />
+          <MoonIcon v-else />
+        </template>
+        {{ theme.isDark ? '切换为亮色模式' : '切换为暗色模式' }}
+      </t-button>
+    </div>
   </t-drawer>
 </template>
