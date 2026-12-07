@@ -1,12 +1,16 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import K8 from '../core/layout.js'
 import shareCodec from '../core/channel-share.js'
 import logoShare from '../core/logo-share.js'
 import * as session from '../core/session.js'
 import { fetchShare } from '../services/http.js'
+import { tl } from '../i18n'
+
+const { t } = useI18n()
 
 /**
  * 分享码接收页：读取数字分享码 → 预览 → 保存到本机。
@@ -62,7 +66,7 @@ function applyLogo(text) {
 
 async function fetchCode() {
   const id = String(code.value || '').replace(/[^0-9]/g, '')
-  if (!id) return MessagePlugin.warning('请输入分享码')
+  if (!id) return MessagePlugin.warning(t('share.inputCode'))
   loading.value = true
   try {
     const text = await fetchShare(id)
@@ -78,7 +82,7 @@ async function fetchCode() {
       }
     }
     received.value = id
-    MessagePlugin.success(isLogo.value ? '已读取开机图片分享码' : `已读取 ${count.value} 条信道`)
+    MessagePlugin.success(isLogo.value ? t('share.logoRead') : t('share.channelsRead', { n: count.value }))
   } catch (err) { MessagePlugin.error(err.message) }
   loading.value = false
 }
@@ -95,13 +99,13 @@ function drawLogo() {
 }
 
 function saveLogo() {
-  if (!logoBits.value) return MessagePlugin.warning('请先读取分享码')
+  if (!logoBits.value) return MessagePlugin.warning(t('share.readFirst'))
   session.set({ logo: { bits: logoBits.value } })
-  MessagePlugin.success('开机图片已保存到本机，可到「设置 → 开机图片」写入手台')
+  MessagePlugin.success(t('share.logoSaved'))
 }
 
 function importChannels() {
-  if (!items.value.length) return MessagePlugin.warning('请先读取分享码')
+  if (!items.value.length) return MessagePlugin.warning(t('share.readFirst'))
   const state = session.getSession()
   const total = SLOT_COUNT * SLOT_SIZE
   const channels = (state.channels || []).slice()
@@ -152,7 +156,7 @@ function importChannels() {
 
   channels.sort((a, b) => Number(a.index) - Number(b.index))
   session.set({ channels, channelRaw: { records, flags } })
-  MessagePlugin.success(`已保存 ${saved} 条信道到本地；到「信道」页点“写入设备”下发手台`)
+  MessagePlugin.success(t('share.channelsSaved', { n: saved }))
 }
 
 // 同一个路由只改 query 时组件不会重新挂载，需要监听链接里的分享码
@@ -173,64 +177,64 @@ watch(
 <template>
   <div class="page-grid cols-2">
     <div class="page-grid">
-      <t-card title="读取分享码">
-        <p class="tips">输入好友发来的 6–20 位数字分享码。生成入口在「信道」页（全部或单条）和「设置 → 开机图片」页。</p>
+      <t-card :title="$t('share.title')">
+        <p class="tips">{{ $t('share.tip') }}</p>
         <div class="row">
-          <input v-model="code" class="input code-input" placeholder="例如 11712345678" @keyup.enter="fetchCode" />
-          <t-button theme="primary" :loading="loading" @click="fetchCode">读取</t-button>
+          <input v-model="code" class="input code-input" :placeholder="$t('share.placeholder')" @keyup.enter="fetchCode" />
+          <t-button theme="primary" :loading="loading" @click="fetchCode">{{ $t('share.read') }}</t-button>
         </div>
-        <p class="tips">分享码只包含信道参数或开机图片位图，不含设备信息；保存后仍需到对应页面“写入设备”。</p>
+        <p class="tips">{{ $t('share.tip2') }}</p>
       </t-card>
 
-      <t-card v-if="isLogo && logoBits" title="收到开机图片">
-        <p class="tips">128×64 单色位图，确认后存入本机缓存。</p>
+      <t-card v-if="isLogo && logoBits" :title="$t('share.logoTitle')">
+        <p class="tips">{{ $t('share.logoTip') }}</p>
         <canvas ref="canvas" width="512" height="256" class="logo-canvas"></canvas>
         <div class="row" style="margin-top:14px">
-          <t-button theme="primary" @click="saveLogo">保存到本机</t-button>
-          <span v-if="received" class="muted">分享码 {{ received }}</span>
+          <t-button theme="primary" @click="saveLogo">{{ $t('share.saveLocal') }}</t-button>
+          <span v-if="received" class="muted">{{ $t('share.codeLabel', { code: received }) }}</span>
         </div>
       </t-card>
 
-      <t-card v-if="!isLogo && preview.length" :title="`收到 ${count} 条信道`">
+      <t-card v-if="!isLogo && preview.length" :title="$t('share.channelsTitle', { n: count })">
         <div class="form-grid">
           <div v-if="single">
-            <label class="field-label">保存到信道号（1–999）</label>
+            <label class="field-label">{{ $t('share.saveChannel') }}</label>
             <input v-model.number="targetNo" class="input" type="number" min="1" max="999" />
           </div>
           <div v-else>
-            <label class="field-label">保存方式</label>
+            <label class="field-label">{{ $t('share.saveMode') }}</label>
             <select v-model.number="saveMode" class="input">
-              <option :value="0">按原位置导入（覆盖同号信道）</option>
-              <option :value="1">从第一个空槽连续导入</option>
+              <option :value="0">{{ $t('share.modeOriginal') }}</option>
+              <option :value="1">{{ $t('share.modeSequential') }}</option>
             </select>
           </div>
           <div v-if="!single && saveMode === 1">
-            <label class="field-label">起始信道号（1–999）</label>
+            <label class="field-label">{{ $t('share.startChannel') }}</label>
             <input v-model.number="targetNo" class="input" type="number" min="1" max="999" />
           </div>
         </div>
         <div class="row" style="margin-top:14px">
-          <t-button theme="primary" @click="importChannels">保存到信道</t-button>
-          <span v-if="received" class="muted">分享码 {{ received }}</span>
+          <t-button theme="primary" @click="importChannels">{{ $t('share.saveToChannels') }}</t-button>
+          <span v-if="received" class="muted">{{ $t('share.codeLabel', { code: received }) }}</span>
         </div>
-        <p class="tips">保存只写入本机缓存，需到「信道」页点“写入设备”才会下发手台。</p>
+        <p class="tips">{{ $t('share.tip3') }}</p>
       </t-card>
     </div>
 
-    <t-card v-if="!isLogo" :title="`信道预览（${count}）`">
-      <div v-if="!preview.length" class="muted">读取分享码后在这里预览。</div>
+    <t-card v-if="!isLogo" :title="$t('share.previewTitle', { n: count })">
+      <div v-if="!preview.length" class="muted">{{ $t('share.empty') }}</div>
       <div v-else class="table-wrap"><table class="grid">
-        <thead><tr><th>序号</th><th>名称</th><th>收发频率</th><th>功率</th></tr></thead>
+        <thead><tr><th>{{ $t('share.colIndex') }}</th><th>{{ $t('share.colName') }}</th><th>{{ $t('share.colFreqs') }}</th><th>{{ $t('share.colPower') }}</th></tr></thead>
         <tbody>
           <tr v-for="ch in preview.slice(0, 50)" :key="ch.index">
             <td class="mono">{{ String(ch.index + 1).padStart(3, '0') }}</td>
             <td>{{ ch.name || '-' }}</td>
             <td class="mono">{{ ch.rx || '-' }} / {{ ch.tx || '-' }}</td>
-            <td>{{ ch.powerLabel || ch.power || '-' }}</td>
+            <td>{{ tl(ch.powerLabel) || ch.power || '-' }}</td>
           </tr>
         </tbody>
       </table></div>
-      <p v-if="preview.length > 50" class="tips">仅显示前 50 条，保存时会导入全部 {{ preview.length }} 条。</p>
+      <p v-if="preview.length > 50" class="tips">{{ $t('share.previewLimit', { n: preview.length }) }}</p>
     </t-card>
   </div>
 </template>

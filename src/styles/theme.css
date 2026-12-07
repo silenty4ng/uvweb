@@ -786,7 +786,8 @@ html.dark .panel .track { background: #1e2532; }
 
 /* ---------- Dark: 主题切换按钮 ---------- */
 
-.theme-toggle { margin-left: auto; }
+.lang-select { width: 104px; margin-left: auto; }
+.theme-toggle { margin-left: 8px; }
 .theme-toggle .t-icon { font-size: 17px; }
 
 .theme-drawer .t-drawer__body { display: flex; flex-direction: column; }
@@ -794,4 +795,9 @@ html.dark .panel .track { background: #1e2532; }
 .drawer-foot {
   padding: 12px 16px;
   border-top: 1px solid var(--uv-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
+.drawer-lang { width: 104px; }

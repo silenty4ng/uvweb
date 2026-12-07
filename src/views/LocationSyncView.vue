@@ -1,10 +1,13 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import { createTransport, runOnce } from '../core/transport/index.js'
+import { formatTime } from '../i18n'
 
+const { t } = useI18n()
 const store = useAppStore()
 const interval = ref(30)
 const running = ref(false)
@@ -39,10 +42,10 @@ function coordText(f = fix.value) {
 
 function geoErrorMessage(err) {
   const code = err && err.code
-  if (code === 1) return '定位权限被拒绝，请在浏览器地址栏的站点设置中允许位置权限'
-  if (code === 2) return '无法获取位置（可能没有 GPS 或系统定位已关闭）'
-  if (code === 3) return '定位超时，请到开阔处或稍后重试'
-  return '定位失败：' + ((err && err.message) || '未知错误')
+  if (code === 1) return t('location.permissionDenied')
+  if (code === 2) return t('location.positionUnavailable')
+  if (code === 3) return t('location.timeout')
+  return t('location.failed') + ((err && err.message) || t('location.unknownError'))
 }
 
 /** 浏览器坐标 → 内部 fix；坐标系无效（0,0、越界）时返回 null */
@@ -85,18 +88,18 @@ function locate() {
 /** 手动/自动获取一次当前位置（quiet = 不弹 toast，仅更新页面状态） */
 async function refreshPosition(quiet = true) {
   if (!navigator.geolocation) {
-    geoError.value = '当前浏览器不支持定位'
+    geoError.value = t('location.unsupported')
     if (!quiet) MessagePlugin.error(geoError.value)
     return false
   }
   try {
     const position = await locate()
     if (!applyFix(position)) {
-      geoError.value = '定位结果无效（坐标为 0,0 或超出范围）'
+      geoError.value = t('location.invalidPosition')
       if (!quiet) MessagePlugin.error(geoError.value)
       return false
     }
-    if (!quiet) MessagePlugin.success('已获取当前位置')
+    if (!quiet) MessagePlugin.success(t('location.gotPosition'))
     return true
   } catch (err) {
     geoError.value = geoErrorMessage(err)
@@ -109,18 +112,18 @@ function markSent(f) {
   sendCount.value++
   lastSent.value = {
     text: `${formatDms(f.lat, 'N', 'S')} ${formatDms(f.lon, 'E', 'W')}` + (f.alt == null ? '' : ` ${Math.round(f.alt)} m`),
-    at: new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    at: formatTime(Date.now())
   }
   lastError.value = ''
 }
 
 /** 发送一次定位：同步会话中复用已连接的传输，否则临时连接一次 */
 async function sendFix(f) {
-  if (!f) throw new Error('尚未获取有效定位')
+  if (!f) throw new Error(t('location.notFixed'))
   if (transport) {
     await transport.sendLocationSync(f.lat, f.lon, f.alt || 0)
   } else {
-    await runOnce(store.mode, (t) => t.sendLocationSync(f.lat, f.lon, f.alt || 0), '同步位置')
+    await runOnce(store.mode, (transport) => transport.sendLocationSync(f.lat, f.lon, f.alt || 0), t('location.opOnce'))
   }
   markSent(f)
 }
@@ -140,7 +143,7 @@ function schedule() {
 async function tick() {
   if (!running.value) return
   if (!fix.value) {
-    lastError.value = '尚未获取有效定位，请等待 GPS 更新'
+    lastError.value = t('location.waitGps')
     return
   }
   // 上一次发送还没结束（蓝牙/串口可能很慢）时跳过本次，避免并发写入
@@ -153,7 +156,7 @@ async function tick() {
     // 连接掉了就结束同步，避免每个周期都报同样的错（断开回调已处理过时不再重复提示）
     if (running.value && transport && /断开|尚未打开/.test(err.message)) {
       stop(true)
-      MessagePlugin.error('设备连接已断开，定位同步已停止')
+      MessagePlugin.error(t('location.disconnected'))
     }
   } finally {
     sending = false
@@ -163,10 +166,10 @@ async function tick() {
 async function sendOnce() {
   try {
     if (!fix.value && !(await refreshPosition(true))) {
-      return MessagePlugin.warning(geoError.value || '尚未获取有效定位')
+      return MessagePlugin.warning(geoError.value || t('location.notFixed'))
     }
     await sendFix(fix.value)
-    MessagePlugin.success('位置已发送')
+    MessagePlugin.success(t('location.sent'))
   } catch (err) {
     lastError.value = err.message
     MessagePlugin.error(err.message)
@@ -174,7 +177,7 @@ async function sendOnce() {
 }
 
 async function start() {
-  if (!navigator.geolocation) return MessagePlugin.error('当前浏览器不支持定位')
+  if (!navigator.geolocation) return MessagePlugin.error(t('location.unsupported'))
   if (running.value || starting.value) return
   starting.value = true
   lastError.value = ''
@@ -188,11 +191,11 @@ async function start() {
       onDisconnect: () => {
         if (current !== session || !running.value) return
         stop(true)
-        lastError.value = '设备连接已断开，同步已停止'
-        MessagePlugin.error('设备连接已断开，定位同步已停止')
+        lastError.value = t('location.disconnectedSync')
+        MessagePlugin.error(t('location.disconnected'))
       }
     })
-    store.startOperation('定位同步')
+    store.startOperation(t('location.opSync'))
     transport = next
     try {
       await next.open()
@@ -207,7 +210,7 @@ async function start() {
     if (!fix.value) await refreshPosition(true)
     if (current !== session) return
     if (!fix.value) {
-      MessagePlugin.warning(geoError.value || '尚未获取有效定位，无法启动同步')
+      MessagePlugin.warning(geoError.value || t('location.notFixedStart'))
       stop(true)
       return
     }
@@ -220,7 +223,7 @@ async function start() {
       if (current !== session) return
       lastError.value = err.message
       stop(true)
-      MessagePlugin.error(`首次发送失败：${err.message}`)
+      MessagePlugin.error(t('location.firstSendFailed') + err.message)
       return
     }
     if (current !== session) return
@@ -230,7 +233,7 @@ async function start() {
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
     )
     schedule()
-    MessagePlugin.success(`定位同步已启动，每 ${Math.max(10, Math.min(120, Number(interval.value) || 30))} 秒发送一次`)
+    MessagePlugin.success(t('location.started', { n: Math.max(10, Math.min(120, Number(interval.value) || 30)) }))
   } catch (err) {
     if (current !== session) return
     lastError.value = err.message
@@ -249,15 +252,15 @@ function stop(quiet = false) {
   watchId = null
   timer = 0
   closeTransport()
-  if (!quiet) MessagePlugin.info('定位同步已停止')
+  if (!quiet) MessagePlugin.info(t('location.stopped'))
 }
 
 async function copyCoords() {
-  if (!fix.value) return MessagePlugin.warning('尚未获取定位')
+  if (!fix.value) return MessagePlugin.warning(t('location.notFixedSend'))
   try {
     await navigator.clipboard.writeText(coordText())
-    MessagePlugin.success('坐标已复制')
-  } catch (e) { MessagePlugin.error('复制失败：' + e.message) }
+    MessagePlugin.success(t('location.copied'))
+  } catch (e) { MessagePlugin.error(t('common.copyFail') + e.message) }
 }
 
 // 运行中修改间隔立即生效，不必重启
@@ -270,63 +273,63 @@ onUnmounted(() => stop(true))
 <template>
   <div class="page-grid cols-2">
     <div class="page-grid">
-      <t-card title="定位同步">
+      <t-card :title="$t('location.title')">
         <template #actions><TransportSwitch /></template>
         <div class="row">
-          <t-tag :theme="running ? 'success' : 'default'" variant="light">{{ running ? '同步中' : '已停止' }}</t-tag>
-          <t-tag :theme="fix ? 'success' : 'warning'" variant="light">{{ fix ? '定位有效' : '待获取' }}</t-tag>
+          <t-tag :theme="running ? 'success' : 'default'" variant="light">{{ running ? $t('location.statusRunning') : $t('location.statusStopped') }}</t-tag>
+          <t-tag :theme="fix ? 'success' : 'warning'" variant="light">{{ fix ? $t('location.statusValid') : $t('location.statusPending') }}</t-tag>
         </div>
         <div class="form-grid" style="margin-top:14px">
-          <div><label class="field-label">定时发送间隔（秒，10–120）</label><input v-model.number="interval" class="input" type="number" min="10" max="120" /></div>
-          <div><label class="field-label">已发送</label><div class="derived mono">{{ sendCount }} 次</div></div>
+          <div><label class="field-label">{{ $t('location.interval') }}</label><input v-model.number="interval" class="input" type="number" min="10" max="120" /></div>
+          <div><label class="field-label">{{ $t('location.sentCount', { n: sendCount }) }}</label><div class="derived mono">{{ sendCount }}</div></div>
         </div>
         <div class="row" style="margin-top:16px">
-          <t-button theme="primary" @click="sendOnce">立即发送一次</t-button>
-          <t-button v-if="!running" theme="primary" :disabled="starting" :loading="starting" @click="start">启动同步</t-button>
-          <t-button v-else theme="danger" @click="stop(false)">停止同步</t-button>
+          <t-button theme="primary" @click="sendOnce">{{ $t('location.sendOnce') }}</t-button>
+          <t-button v-if="!running" theme="primary" :disabled="starting" :loading="starting" @click="start">{{ $t('location.start') }}</t-button>
+          <t-button v-else theme="danger" @click="stop(false)">{{ $t('location.stop') }}</t-button>
         </div>
         <div class="status-lines">
-          <p><span>最近发送</span><strong class="mono">{{ lastSent ? `${lastSent.at} · ${lastSent.text}` : '-' }}</strong></p>
-          <p><span>最近错误</span><strong :class="{ err: lastError }">{{ lastError || '无' }}</strong></p>
+          <p><span>{{ $t('location.lastSent') }}</span><strong class="mono">{{ lastSent ? `${lastSent.at} · ${lastSent.text}` : '-' }}</strong></p>
+          <p><span>{{ $t('location.lastError') }}</span><strong :class="{ err: lastError }">{{ lastError || $t('location.none') }}</strong></p>
         </div>
-        <p class="tips">蓝牙与 USB 串口都支持。启动同步时连接一次设备并在同步期间保持，停止后自动断开；「立即发送一次」每次重新选择设备。</p>
+        <p class="tips">{{ $t('location.tip') }}</p>
       </t-card>
     </div>
 
-    <t-card title="当前定位">
+    <t-card :title="$t('location.positionTitle')">
       <template #actions>
         <div class="row">
-          <t-button size="small" variant="outline" @click="refreshPosition(false)">获取当前位置</t-button>
-          <t-button size="small" variant="text" @click="copyCoords">复制坐标</t-button>
+          <t-button size="small" variant="outline" @click="refreshPosition(false)">{{ $t('location.getPosition') }}</t-button>
+          <t-button size="small" variant="text" @click="copyCoords">{{ $t('location.copyCoords') }}</t-button>
         </div>
       </template>
-      <div v-if="!fix" class="muted locate-empty">尚未获取定位。允许浏览器位置授权后，这里会显示坐标、海拔和精度。</div>
+      <div v-if="!fix" class="muted locate-empty">{{ $t('location.empty') }}</div>
       <div v-else class="loc-grid">
         <div>
-          <label class="field-label">纬度</label>
+          <label class="field-label">{{ $t('location.lat') }}</label>
           <div class="loc-value mono">{{ fix.lat.toFixed(6) }}</div>
           <div class="loc-dms mono">{{ formatDms(fix.lat, 'N', 'S') }}</div>
         </div>
         <div>
-          <label class="field-label">经度</label>
+          <label class="field-label">{{ $t('location.lng') }}</label>
           <div class="loc-value mono">{{ fix.lon.toFixed(6) }}</div>
           <div class="loc-dms mono">{{ formatDms(fix.lon, 'E', 'W') }}</div>
         </div>
         <div>
-          <label class="field-label">海拔</label>
+          <label class="field-label">{{ $t('location.altitude') }}</label>
           <div class="loc-value mono">{{ fix.alt == null ? '—' : Math.round(fix.alt) + ' m' }}</div>
         </div>
         <div>
-          <label class="field-label">定位精度</label>
+          <label class="field-label">{{ $t('location.accuracy') }}</label>
           <div class="loc-value mono">{{ fix.acc ? Math.round(fix.acc) + ' m' : '—' }}</div>
         </div>
         <div>
-          <label class="field-label">更新时间</label>
-          <div class="loc-value mono">{{ new Date(fix.at).toLocaleTimeString('zh-CN', { hour12: false }) }}</div>
+          <label class="field-label">{{ $t('location.updatedAt') }}</label>
+          <div class="loc-value mono">{{ formatTime(fix.at) }}</div>
         </div>
       </div>
       <p v-if="geoError" class="loc-error">{{ geoError }}</p>
-      <p class="tips">坐标按 K8 的 DDMM.MMMM×10000 编码写入 700 握手报文；同步过程中手台只接收最近一次定位结果。</p>
+      <p class="tips">{{ $t('location.tip2') }}</p>
     </t-card>
   </div>
 </template>

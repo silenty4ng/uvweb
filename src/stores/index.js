@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { t, tl, formatTime } from '../i18n'
 
 const MODE_KEY = 'uvk10p-transport-mode'
 
@@ -25,7 +26,7 @@ export const useAppStore = defineStore('app', {
     setMode(mode) {
       this.mode = mode === 'serial' ? 'serial' : 'ble'
       try { localStorage.setItem(MODE_KEY, this.mode) } catch (e) {}
-      this.log(`传输模式已切换为 ${this.mode === 'ble' ? 'Web Bluetooth' : 'Web Serial'}`)
+      this.log(t('status.modeSwitched', { mode: this.mode === 'ble' ? 'Web Bluetooth' : 'Web Serial' }))
     },
     startOperation(label) {
       this.operation = { active: true, label, progress: 0 }
@@ -37,8 +38,8 @@ export const useAppStore = defineStore('app', {
       this.operation = { active: false, label: '', progress: 0 }
     },
     log(message, level = 'info') {
-      const time = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-      this.logs.push({ time, level, message })
+      const time = formatTime(Date.now())
+      this.logs.push({ time, level, message: tl(message) })
       if (this.logs.length > 500) this.logs.splice(0, this.logs.length - 500)
     },
     clearLogs() { this.logs = [] }

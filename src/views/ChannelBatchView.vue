@@ -1,10 +1,13 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import K8 from '../core/layout.js'
 import * as session from '../core/session.js'
+import { tl } from '../i18n'
 
+const { t } = useI18n()
 const router = useRouter()
 const options = K8.OPTIONS
 const channels = ref([])
@@ -17,35 +20,35 @@ function makeFields(defs) {
 }
 
 // 与小程序 pages/channel-batch 的 GROUPS 一致：勾选哪项才改哪项，未勾选保持各信道原值
-const groups = ref([
+const groups = computed(() => [
   {
-    title: '常用参数',
+    title: t('batch.groupCommon'),
     fields: makeFields([
-      { key: 'scanlist', label: '所属扫描列表', options: options.scanlist },
-      { key: 'bandwidth', label: '带宽', options: options.bandwidth },
-      { key: 'power', label: '功率', options: options.power },
-      { key: 'step', label: '步进频率', options: options.step },
-      { key: 'squelch', label: '静噪', options: options.squelch },
-      { key: 'demode', label: '解调方式', options: options.demode },
-      { key: 'encryption', label: '加密', options: options.encryption },
-      { key: 'pttid', label: 'PTTID', options: options.pttid },
-      { key: 'signal', label: '信令系统', options: options.signalSystem }
+      { key: 'scanlist', label: t('batch.scanlist'), options: options.scanlist },
+      { key: 'bandwidth', label: t('batch.bandwidth'), options: options.bandwidth },
+      { key: 'power', label: t('batch.power'), options: options.power },
+      { key: 'step', label: t('batch.step'), options: options.step },
+      { key: 'squelch', label: t('batch.squelch'), options: options.squelch },
+      { key: 'demode', label: t('batch.demode'), options: options.demode },
+      { key: 'encryption', label: t('batch.encryption'), options: options.encryption },
+      { key: 'pttid', label: t('batch.pttid'), options: options.pttid },
+      { key: 'signal', label: t('batch.signal'), options: options.signalSystem }
     ])
   },
   {
-    title: '开关',
+    title: t('batch.groupSwitch'),
     fields: makeFields([
-      { key: 'busy', label: '繁忙禁发', bool: true },
-      { key: 'reverse', label: '倒频', bool: true },
-      { key: 'dtmfDecode', label: '信令解码', bool: true },
-      { key: 'aprsSwitch', label: 'APRS 接收', bool: true }
+      { key: 'busy', label: t('batch.busyLock'), bool: true },
+      { key: 'reverse', label: t('batch.reverse'), bool: true },
+      { key: 'dtmfDecode', label: t('batch.signalDecode'), bool: true },
+      { key: 'aprsSwitch', label: t('batch.aprsRx'), bool: true }
     ])
   },
   {
-    title: 'APRS',
+    title: t('batch.groupAprs'),
     fields: makeFields([
-      { key: 'aprsPtt', label: 'APRS PTT 控制', options: options.aprsPtt },
-      { key: 'aprsTxChannel', label: 'APRS 发射信道', options: options.aprsTxChannel }
+      { key: 'aprsPtt', label: t('batch.aprsPtt'), options: options.aprsPtt },
+      { key: 'aprsTxChannel', label: t('batch.aprsTxChannel'), options: options.aprsTxChannel }
     ])
   }
 ])
@@ -121,12 +124,12 @@ function collectPatch() {
 }
 
 function apply() {
-  if (!selected.value.size) return MessagePlugin.warning('请先勾选信道')
+  if (!selected.value.size) return MessagePlugin.warning(t('batch.noChannels'))
   const result = collectPatch()
-  if (!result) return MessagePlugin.warning('请至少勾选一项要修改的参数')
+  if (!result) return MessagePlugin.warning(t('batch.noParams'))
   const dialog = DialogPlugin.confirm({
-    header: '批量修改确认',
-    body: `将 ${result.count} 项参数应用到 ${selected.value.size} 条已选信道（仅修改本地缓存）。之后需回到信道页点击“写入设备”下发手台。`,
+    header: t('batch.confirmTitle'),
+    body: t('batch.confirmBody', { m: result.count, n: selected.value.size }),
     onConfirm: () => {
       dialog.hide()
       applyPatch(result.patch)
@@ -174,11 +177,11 @@ function applyPatch(patch) {
     return next
   })
 
-  if (!changed) return MessagePlugin.warning('没有可修改的信道')
+  if (!changed) return MessagePlugin.warning(t('batch.nothingToModify'))
   channels.value = list
   session.set({ channels: list, channelRaw: { records, flags } })
   selected.value = new Set()
-  MessagePlugin.success(`已修改 ${changed} 条本地信道`)
+  MessagePlugin.success(t('batch.applied', { n: changed }))
 }
 </script>
 
@@ -187,22 +190,22 @@ function applyPatch(patch) {
     <t-card>
       <template #title>
         <div class="row" style="width:100%">
-          <strong>批量修改</strong>
-          <span class="muted">已选 {{ selected.size }} / {{ channels.length }} 条</span>
+          <strong>{{ $t('batch.title') }}</strong>
+          <span class="muted">{{ $t('batch.selected', { sel: selected.size, total: channels.length }) }}</span>
           <span class="spacer"></span>
-          <t-button size="small" variant="outline" @click="router.push('/channels')">返回信道列表</t-button>
+          <t-button size="small" variant="outline" @click="router.push('/channels')">{{ $t('batch.back') }}</t-button>
         </div>
       </template>
-      <p class="tips">勾选信道与要修改的参数后应用：只写入已勾选的参数，未勾选项保持各信道原值。修改只落在本地缓存，需回到信道页点“写入设备”才会下发手台。</p>
+      <p class="tips">{{ $t('batch.tip') }}</p>
       <div class="row">
-        <t-button size="small" variant="outline" @click="selectAll">全选信道</t-button>
-        <t-button size="small" variant="outline" @click="selectNone">清空选择</t-button>
+        <t-button size="small" variant="outline" @click="selectAll">{{ $t('batch.selectAll') }}</t-button>
+        <t-button size="small" variant="outline" @click="selectNone">{{ $t('batch.clearSel') }}</t-button>
         <span class="spacer"></span>
-        <span class="muted">第 {{ page }} / {{ pageCount }} 页</span>
-        <t-button size="small" variant="outline" :disabled="page <= 1" @click="page--">上一页</t-button>
-        <t-button size="small" variant="outline" :disabled="page >= pageCount" @click="page++">下一页</t-button>
+        <span class="muted">{{ $t('batch.pageInfo', { page, count: pageCount }) }}</span>
+        <t-button size="small" variant="outline" :disabled="page <= 1" @click="page--">{{ $t('channels.prevPage') }}</t-button>
+        <t-button size="small" variant="outline" :disabled="page >= pageCount" @click="page++">{{ $t('channels.nextPage') }}</t-button>
       </div>
-      <div v-if="!channels.length" class="muted empty">本地没有信道，请先回到信道页从手台同步。</div>
+      <div v-if="!channels.length" class="muted empty">{{ $t('batch.empty') }}</div>
       <div v-else class="chips">
         <label v-for="ch in visible" :key="ch.index" class="chip" :class="{ on: selected.has(Number(ch.index)) }">
           <input type="checkbox" :checked="selected.has(Number(ch.index))" @change="toggle(ch.index)" />
@@ -221,26 +224,26 @@ function applyPatch(patch) {
             <span>{{ field.label }}</span>
           </label>
           <select v-if="!field.bool" v-model.number="field.value" class="input" :disabled="!field.on">
-            <option v-for="(label, value) in field.options" :key="value" :value="value">{{ label }}</option>
+            <option v-for="(label, value) in field.options" :key="value" :value="value">{{ tl(label) }}</option>
           </select>
           <select v-else v-model.number="field.value" class="input" :disabled="!field.on">
-            <option :value="0">关闭</option>
-            <option :value="1">打开</option>
+            <option :value="0">{{ $t('common.off') }}</option>
+            <option :value="1">{{ $t('common.on') }}</option>
           </select>
         </div>
       </div>
     </t-card>
 
-    <t-card title="亚音">
+    <t-card :title="$t('channelEdit.toneTitle')">
       <div class="batch-list">
         <div class="batch-row" :class="{ on: tone.rx.on }">
           <label class="batch-head">
             <input type="checkbox" :checked="tone.rx.on" @change="toggleTone('rx')" />
-            <span>解码亚音</span>
+            <span>{{ $t('batch.decodeTone') }}</span>
           </label>
           <div class="tone-controls">
             <select v-model.number="tone.rx.type" class="input" :disabled="!tone.rx.on">
-              <option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ label }}</option>
+              <option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ tl(label) }}</option>
             </select>
             <select v-if="tone.rx.type === 1" v-model.number="tone.rx.ctcIndex" class="input" :disabled="!tone.rx.on">
               <option v-for="(item, i) in options.ctcss" :key="item" :value="i">{{ item }} Hz</option>
@@ -254,11 +257,11 @@ function applyPatch(patch) {
         <div class="batch-row" :class="{ on: tone.tx.on }">
           <label class="batch-head">
             <input type="checkbox" :checked="tone.tx.on" @change="toggleTone('tx')" />
-            <span>编码亚音</span>
+            <span>{{ $t('batch.encodeTone') }}</span>
           </label>
           <div class="tone-controls">
             <select v-model.number="tone.tx.type" class="input" :disabled="!tone.tx.on">
-              <option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ label }}</option>
+              <option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ tl(label) }}</option>
             </select>
             <select v-if="tone.tx.type === 1" v-model.number="tone.tx.ctcIndex" class="input" :disabled="!tone.tx.on">
               <option v-for="(item, i) in options.ctcss" :key="item" :value="i">{{ item }} Hz</option>
@@ -273,9 +276,9 @@ function applyPatch(patch) {
 
     <t-card>
       <div class="row">
-        <span><strong>{{ selected.size }}</strong> 条信道已选 · {{ activeCount }} 项参数将写入</span>
+        <span>{{ $t('batch.footer', { n: selected.size, m: activeCount }) }}</span>
         <span class="spacer"></span>
-        <t-button theme="primary" :disabled="!selected.size || !activeCount" @click="apply">应用修改</t-button>
+        <t-button theme="primary" :disabled="!selected.size || !activeCount" @click="apply">{{ $t('batch.apply') }}</t-button>
       </div>
     </t-card>
   </div>

@@ -1,10 +1,13 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import K8 from '../core/layout.js'
 import * as session from '../core/session.js'
+import { tl } from '../i18n'
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const index = Number(route.params.index)
@@ -38,7 +41,7 @@ function toneOf(type, ctc, dcsValue) {
 
 onMounted(() => {
   if (!Number.isInteger(index) || index < 0 || index >= K8.TABLES.channel.count) {
-    MessagePlugin.error('信道序号无效')
+    MessagePlugin.error(t('channelEdit.invalidIndex'))
     router.replace('/channels')
     return
   }
@@ -71,8 +74,8 @@ onMounted(() => {
 const derived = computed(() => {
   const rx = K8.mhzToRaw(form.rx)
   const tx = K8.mhzToRaw(form.tx)
-  if (!rx || !tx) return { label: '无', diff: '0' }
-  const dir = tx > rx ? '加(+)' : (tx < rx ? '减(-)' : '无')
+  if (!rx || !tx) return { label: t('common.none'), diff: '0' }
+  const dir = tx > rx ? t('channelEdit.dirPlus') : (tx < rx ? t('channelEdit.dirMinus') : t('common.none'))
   return { label: dir, diff: (Math.abs(tx - rx) / 100000).toFixed(5) }
 })
 
@@ -86,7 +89,7 @@ function save() {
   const rxRaw = K8.mhzToRaw(form.rx)
   const txRaw = K8.mhzToRaw(form.tx)
   if (!validFrequency(rxRaw) || !validFrequency(txRaw)) {
-    return MessagePlugin.error('频率需在 25–76 MHz 或 108–600 MHz 范围内')
+    return MessagePlugin.error(t('channelEdit.freqRangeErr'))
   }
   // 保留原有对象里的其他字段（中继来源、备注、scanStart 等），只覆盖表单字段
   const ch = K8.decorateChannel({
@@ -111,14 +114,14 @@ function save() {
   channels.push(ch)
   channels.sort((a, b) => a.index - b.index)
   session.set({ channels })
-  MessagePlugin.success('已保存到本地，请到信道页写入设备')
+  MessagePlugin.success(t('channelEdit.saved'))
   router.push('/channels')
 }
 
 function clear() {
   const dialog = DialogPlugin.confirm({
-    header: '删除本地信道',
-    body: '确定删除这条本地信道配置吗？',
+    header: t('channelEdit.deleteTitle'),
+    body: t('channelEdit.deleteBody'),
     onConfirm: () => {
       session.set({ channels: (session.getSession().channels || []).filter((ch) => Number(ch.index) !== index) })
       dialog.hide()
@@ -130,48 +133,47 @@ function clear() {
 
 <template>
   <div class="page-grid">
-    <t-card :title="`${isNew ? '新增' : '编辑'}信道 ${index + 1}`" subtitle="修改只影响本地配置，写入设备后生效">
+    <t-card :title="$t(isNew ? 'channelEdit.newTitle' : 'channelEdit.editTitle', { n: index + 1 })" :subtitle="$t('channelEdit.subtitle')">
       <div class="form-grid">
-        <div class="field wide"><label class="field-label">名称（最多 8 个汉字 / 16 个字母）</label><input v-model="form.name" class="input" maxlength="16" placeholder="如：145.500 / 中继台" /></div>
-        <div><label class="field-label">接收频率 MHz</label><input v-model="form.rx" class="input" placeholder="145.500" /></div>
-        <div><label class="field-label">发射频率 MHz</label><input v-model="form.tx" class="input" placeholder="145.500" /></div>
-        <div class="wide"><label class="field-label">频差方向（自动计算）</label><div class="derived">{{ derived.label }} · {{ derived.diff }} MHz</div></div>
-        <div><label class="field-label">所属扫描列表</label><select v-model.number="form.scanlistIndex" class="input"><option v-for="(label, value) in scanlistLabels" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">带宽</label><select v-model.number="form.bandwidth" class="input"><option v-for="(label, value) in options.bandwidth" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">功率</label><select v-model.number="form.power" class="input"><option v-for="(label, value) in options.power" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">步进</label><select v-model.number="form.step" class="input"><option v-for="(label, value) in options.step" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">静噪</label><select v-model.number="form.squelch" class="input"><option v-for="(label, value) in options.squelch" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">加密</label><select v-model.number="form.encryption" class="input"><option v-for="(label, value) in options.encryption" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">PTTID</label><select v-model.number="form.pttid" class="input"><option v-for="(label, value) in options.pttid" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">解调方式</label><select v-model.number="form.demode" class="input"><option v-for="(label, value) in options.demode" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">信令系统</label><select v-model.number="form.signal" class="input"><option v-for="(label, value) in options.signalSystem" :key="value" :value="value">{{ label }}</option></select></div>
+        <div class="field wide"><label class="field-label">{{ $t('channelEdit.nameField') }}</label><input v-model="form.name" class="input" maxlength="16" :placeholder="$t('channelEdit.namePlaceholder')" /></div>
+        <div><label class="field-label">{{ $t('channelEdit.rxFreq') }}</label><input v-model="form.rx" class="input" placeholder="145.500" /></div>
+        <div><label class="field-label">{{ $t('channelEdit.txFreq') }}</label><input v-model="form.tx" class="input" placeholder="145.500" /></div>
+        <div class="wide"><label class="field-label">{{ $t('channelEdit.dirLabel') }}</label><div class="derived">{{ derived.label }} · {{ derived.diff }} MHz</div></div>
+        <div><label class="field-label">{{ $t('channelEdit.scanlist') }}</label><select v-model.number="form.scanlistIndex" class="input"><option v-for="(label, value) in scanlistLabels" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.bandwidth') }}</label><select v-model.number="form.bandwidth" class="input"><option v-for="(label, value) in options.bandwidth" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.power') }}</label><select v-model.number="form.power" class="input"><option v-for="(label, value) in options.power" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.step') }}</label><select v-model.number="form.step" class="input"><option v-for="(label, value) in options.step" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.squelch') }}</label><select v-model.number="form.squelch" class="input"><option v-for="(label, value) in options.squelch" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.encryption') }}</label><select v-model.number="form.encryption" class="input"><option v-for="(label, value) in options.encryption" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.pttid') }}</label><select v-model.number="form.pttid" class="input"><option v-for="(label, value) in options.pttid" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.demode') }}</label><select v-model.number="form.demode" class="input"><option v-for="(label, value) in options.demode" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.signal') }}</label><select v-model.number="form.signal" class="input"><option v-for="(label, value) in options.signalSystem" :key="value" :value="value">{{ tl(label) }}</option></select></div>
       </div>
     </t-card>
 
-    <t-card title="亚音">
+    <t-card :title="$t('channelEdit.toneTitle')">
       <div class="form-grid">
-        <div><label class="field-label">接收亚音类型</label><select v-model.number="form.rxToneType" class="input"><option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">接收亚音值</label><select v-if="form.rxToneType === 1" v-model="form.rxCtc" class="input"><option v-for="tone in ctcss" :key="tone" :value="tone">{{ tone }} Hz</option></select><select v-else-if="form.rxToneType === 2 || form.rxToneType === 3" v-model="form.rxDcs" class="input"><option v-for="tone in dcs" :key="tone" :value="tone">D{{ tone }}</option></select><input v-else class="input" disabled value="无" /></div>
-        <div><label class="field-label">发射亚音类型</label><select v-model.number="form.txToneType" class="input"><option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">发射亚音值</label><select v-if="form.txToneType === 1" v-model="form.txCtc" class="input"><option v-for="tone in ctcss" :key="tone" :value="tone">{{ tone }} Hz</option></select><select v-else-if="form.txToneType === 2 || form.txToneType === 3" v-model="form.txDcs" class="input"><option v-for="tone in dcs" :key="tone" :value="tone">D{{ tone }}</option></select><input v-else class="input" disabled value="无" /></div>
+        <div><label class="field-label">{{ $t('channelEdit.rxToneType') }}</label><select v-model.number="form.rxToneType" class="input"><option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.rxToneValue') }}</label><select v-if="form.rxToneType === 1" v-model="form.rxCtc" class="input"><option v-for="tone in ctcss" :key="tone" :value="tone">{{ tone }} Hz</option></select><select v-else-if="form.rxToneType === 2 || form.rxToneType === 3" v-model="form.rxDcs" class="input"><option v-for="tone in dcs" :key="tone" :value="tone">D{{ tone }}</option></select><input v-else class="input" disabled :value="$t('common.none')" /></div>
+        <div><label class="field-label">{{ $t('channelEdit.txToneType') }}</label><select v-model.number="form.txToneType" class="input"><option v-for="(label, value) in options.toneType" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.txToneValue') }}</label><select v-if="form.txToneType === 1" v-model="form.txCtc" class="input"><option v-for="tone in ctcss" :key="tone" :value="tone">{{ tone }} Hz</option></select><select v-else-if="form.txToneType === 2 || form.txToneType === 3" v-model="form.txDcs" class="input"><option v-for="tone in dcs" :key="tone" :value="tone">D{{ tone }}</option></select><input v-else class="input" disabled :value="$t('common.none')" /></div>
       </div>
     </t-card>
 
-    <t-card title="开关与 APRS">
+    <t-card :title="$t('channelEdit.switchTitle')">
       <div class="form-grid">
-        <div><label class="field-label">繁忙禁发</label><select v-model.number="form.busy" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">倒频</label><select v-model.number="form.reverse" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">信令解码</label><select v-model.number="form.dtmfDecode" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">APRS PTT 控制</label><select v-model.number="form.aprsPtt" class="input"><option v-for="(label, value) in options.aprsPtt" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">APRS 发射信道</label><select v-model.number="form.aprsTxChannel" class="input"><option v-for="(label, value) in options.aprsTxChannel" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">APRS 接收开关</label><select v-model.number="form.aprsSwitch" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ label }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.busyLock') }}</label><select v-model.number="form.busy" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.reverse') }}</label><select v-model.number="form.reverse" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.signalDecode') }}</label><select v-model.number="form.dtmfDecode" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.aprsPtt') }}</label><select v-model.number="form.aprsPtt" class="input"><option v-for="(label, value) in options.aprsPtt" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.aprsTxChannel') }}</label><select v-model.number="form.aprsTxChannel" class="input"><option v-for="(label, value) in options.aprsTxChannel" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('channelEdit.aprsRxSwitch') }}</label><select v-model.number="form.aprsSwitch" class="input"><option v-for="(label, value) in options.onOff" :key="value" :value="value">{{ tl(label) }}</option></select></div>
       </div>
       <div class="row" style="margin-top:18px">
-        <t-button theme="primary" @click="save">保存到本地</t-button>
-        <t-button variant="outline" @click="router.push('/channels')">返回</t-button>
-        <t-button v-if="!isNew" theme="danger" variant="text" @click="clear">删除此信道</t-button>
+        <t-button theme="primary" @click="save">{{ $t('channelEdit.saveLocal') }}</t-button>
+        <t-button variant="outline" @click="router.push('/channels')">{{ $t('common.back') }}</t-button>
+        <t-button v-if="!isNew" theme="danger" variant="text" @click="clear">{{ $t('channelEdit.deleteChannel') }}</t-button>
       </div>
     </t-card>
   </div>
 </template>
-

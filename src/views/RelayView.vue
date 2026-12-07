@@ -1,11 +1,14 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import K8 from '../core/layout.js'
 import * as session from '../core/session.js'
 import { fetchRegions, fetchAllRelays } from '../services/http.js'
+import { tl } from '../i18n'
 
+const { t } = useI18n()
 const router = useRouter()
 const provinces = ref([])
 const cities = ref([])
@@ -36,7 +39,7 @@ function safeName(name) {
     out += ch
     bytes += size
   }
-  return out || '中继'
+  return out || t('relay.defaultName')
 }
 
 /** 已占用插槽只看本地信道列表：本地删除的信道应立即释放，设备标志位只负责写入 */
@@ -52,12 +55,12 @@ function freeSlotsFrom(startIndex) {
 const importHint = computed(() => {
   const n = Number(importState.start)
   if (!Number.isInteger(n) || n < 1 || n > K8.TABLES.channel.count) {
-    return `请输入 1–${K8.TABLES.channel.count} 的信道编号`
+    return t('relay.channelRange', { n: K8.TABLES.channel.count })
   }
   const available = freeSlotsFrom(n - 1)
   const count = selected.value.size
-  let hint = `从 CH ${String(n).padStart(3, '0')} 开始分配，可用 ${available} 个插槽`
-  if (count && available < count) hint += `；空间不足，仅会导入 ${available} 条`
+  let hint = t('relay.importHint', { n: String(n).padStart(3, '0'), m: available })
+  if (count && available < count) hint += t('relay.importHintFull', { m: available })
   return hint
 })
 
@@ -82,7 +85,7 @@ function toneTypeOf(css) {
 }
 
 async function search() {
-  if (!provinceCode.value) return MessagePlugin.warning('请先选择省份')
+  if (!provinceCode.value) return MessagePlugin.warning(t('relay.selectProvinceFirst'))
   loading.value = true
   try {
     const query = { province: provinceCode.value, mode: 'FM' }
@@ -104,7 +107,7 @@ async function search() {
       }
     })
     selected.value = new Set()
-    MessagePlugin.success(`查询到 ${relays.value.length} 个模拟中继`)
+    MessagePlugin.success(t('relay.found', { n: relays.value.length }))
   } catch (err) { MessagePlugin.error(err.message) }
   loading.value = false
 }
@@ -131,11 +134,11 @@ function firstFree() {
 
 function importSelected() {
   const list = relays.value.filter((item) => selected.value.has(item.id))
-  if (!list.length) return MessagePlugin.warning('请先选择中继台')
+  if (!list.length) return MessagePlugin.warning(t('relay.selectRelayFirst'))
   const total = K8.TABLES.channel.count
   const start = Number(importState.start)
   if (!Number.isInteger(start) || start < 1 || start > total) {
-    return MessagePlugin.warning(`起始信道需在 1–${total} 之间`)
+    return MessagePlugin.warning(t('relay.channelRangeErr', { n: total }))
   }
   const channels = (session.getSession().channels || []).slice()
   const raw = session.getSession().channelRaw || {}
@@ -180,7 +183,7 @@ function importSelected() {
     records.set(K8.encodeChannel(ch), index * K8.TABLES.channel.size)
     count++
   })
-  if (!count) return MessagePlugin.warning('没有可用插槽，请调整起始信道或改用“覆盖已有信道”')
+  if (!count) return MessagePlugin.warning(t('relay.noSlots'))
 
   channels.sort((a, b) => a.index - b.index)
   // 标志表完全按本地信道重建，清掉已删除信道和旧导入留下的残留标志
@@ -193,7 +196,7 @@ function importSelected() {
   importState.start = firstFree()
   selected.value = new Set()
   const skipped = list.length - count
-  MessagePlugin.success(`已导入 ${count} 条到本地信道` + (skipped ? `，${skipped} 条因插槽不足未导入` : ''))
+  MessagePlugin.success(t('relay.imported', { n: count }) + (skipped ? t('relay.importedPartial', { m: skipped }) : ''))
 }
 </script>
 
@@ -202,43 +205,43 @@ function importSelected() {
     <t-card>
       <template #title>
         <div class="row" style="width:100%">
-          <strong>中继台查询</strong>
+          <strong>{{ $t('relay.title') }}</strong>
           <span class="spacer"></span>
-          <t-button size="small" variant="outline" @click="router.push('/channels')">返回信道列表</t-button>
+          <t-button size="small" variant="outline" @click="router.push('/channels')">{{ $t('relay.back') }}</t-button>
         </div>
       </template>
       <div class="form-grid">
-        <div><label class="field-label">省份</label><select v-model="provinceCode" class="input" @change="onProvince"><option value="">请选择</option><option v-for="p in provinces" :key="p.code" :value="p.code">{{ p.name }}</option></select></div>
-        <div><label class="field-label">城市</label><select v-model="cityCode" class="input"><option value="">全省</option><option v-for="c in cities" :key="c.code" :value="c.code">{{ c.name }}</option></select></div>
-        <div><label class="field-label">搜索</label><input v-model="keyword" class="input" placeholder="名称 / 频率 / 备注" /></div>
+        <div><label class="field-label">{{ $t('relay.province') }}</label><select v-model="provinceCode" class="input" @change="onProvince"><option value="">{{ $t('relay.selectProvince') }}</option><option v-for="p in provinces" :key="p.code" :value="p.code">{{ p.name }}</option></select></div>
+        <div><label class="field-label">{{ $t('relay.city') }}</label><select v-model="cityCode" class="input"><option value="">{{ $t('relay.wholeProvince') }}</option><option v-for="c in cities" :key="c.code" :value="c.code">{{ c.name }}</option></select></div>
+        <div><label class="field-label">{{ $t('common.search') }}</label><input v-model="keyword" class="input" :placeholder="$t('relay.searchPlaceholder')" /></div>
       </div>
-      <div class="row" style="margin-top:14px"><t-button theme="primary" :loading="loading" @click="search">查询模拟中继</t-button></div>
+      <div class="row" style="margin-top:14px"><t-button theme="primary" :loading="loading" @click="search">{{ $t('relay.search') }}</t-button></div>
     </t-card>
 
-    <t-card title="导入设置">
+    <t-card :title="$t('relay.importTitle')">
       <div class="form-grid">
-        <div><label class="field-label">起始信道（1–999）</label><input v-model.number="importState.start" class="input" type="number" min="1" max="999" /></div>
-        <div><label class="field-label">功率</label><select v-model.number="importState.power" class="input"><option v-for="(label, value) in K8.OPTIONS.power" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">覆盖已有信道</label><select v-model="importState.overwrite" class="input"><option :value="false">否</option><option :value="true">是</option></select></div>
+        <div><label class="field-label">{{ $t('relay.startChannel') }}</label><input v-model.number="importState.start" class="input" type="number" min="1" max="999" /></div>
+        <div><label class="field-label">{{ $t('relay.power') }}</label><select v-model.number="importState.power" class="input"><option v-for="(label, value) in K8.OPTIONS.power" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('relay.overwrite') }}</label><select v-model="importState.overwrite" class="input"><option :value="false">{{ $t('relay.no') }}</option><option :value="true">{{ $t('relay.yes') }}</option></select></div>
       </div>
       <p class="tips">{{ importHint }}</p>
       <div class="row">
-        <t-button theme="primary" variant="outline" :disabled="!selected.size" @click="importSelected">导入 {{ selected.size }} 条到信道</t-button>
-        <span class="muted">已选 {{ selected.size }} 条；导入只修改本地信道，请到信道页点击“写入设备”。</span>
+        <t-button theme="primary" variant="outline" :disabled="!selected.size" @click="importSelected">{{ $t('relay.importButton', { n: selected.size }) }}</t-button>
+        <span class="muted">{{ $t('relay.importMuted', { n: selected.size }) }}</span>
       </div>
     </t-card>
 
-    <t-card :title="`模拟中继（${filtered.length}）`">
+    <t-card :title="$t('relay.listTitle', { n: filtered.length })">
       <template #actions>
         <div class="row">
-          <span class="muted">已选 {{ selected.size }} 条</span>
-          <t-button size="small" variant="outline" :disabled="!filtered.length" @click="toggleAll">{{ allSelected ? '取消全选' : '全选' }}</t-button>
+          <span class="muted">{{ $t('relay.selectedCount', { n: selected.size }) }}</span>
+          <t-button size="small" variant="outline" :disabled="!filtered.length" @click="toggleAll">{{ allSelected ? $t('relay.clearAll') : $t('relay.all') }}</t-button>
         </div>
       </template>
-      <div v-if="!relays.length" class="muted">选择省市后点击“查询模拟中继”。</div>
-      <div v-else-if="!filtered.length" class="muted">没有匹配“{{ keyword }}”的中继，换个关键词试试。</div>
+      <div v-if="!relays.length" class="muted">{{ $t('relay.empty') }}</div>
+      <div v-else-if="!filtered.length" class="muted">{{ $t('relay.emptySearch', { kw: keyword }) }}</div>
       <div v-else class="table-wrap"><table class="grid">
-        <thead><tr><th></th><th>名称</th><th>接收</th><th>发射</th><th>亚音</th><th>备注</th></tr></thead>
+        <thead><tr><th></th><th>{{ $t('relay.colName') }}</th><th>{{ $t('relay.colRx') }}</th><th>{{ $t('relay.colTx') }}</th><th>{{ $t('relay.colTone') }}</th><th>{{ $t('relay.colNote') }}</th></tr></thead>
         <tbody>
           <tr v-for="item in filtered" :key="item.id" :class="{ picked: selected.has(item.id) }" @click="toggle(item.id)">
             <td @click.stop><input type="checkbox" :checked="selected.has(item.id)" @change="toggle(item.id)" /></td>

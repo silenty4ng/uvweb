@@ -1,11 +1,13 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import { runOnce } from '../core/transport/index.js'
 import aprs from '../core/aprs.js'
 
+const { t } = useI18n()
 const store = useAppStore()
 const DRAFT_KEY = 'uvk10p-aprs-draft'
 const form = reactive({
@@ -42,9 +44,9 @@ function build() {
 async function send() {
   try {
     const packet = build()
-    await runOnce(store.mode, (transport) => transport.sendAprsPacket(packet), '发送 APRS 消息')
+    await runOnce(store.mode, (transport) => transport.sendAprsPacket(packet), t('ops.sendAprs'))
     saveDraft()
-    MessagePlugin.success(`消息已发送（${packet.length} B）`)
+    MessagePlugin.success(t('aprs.sent', { n: packet.length }))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
@@ -62,28 +64,28 @@ function preview() {
 <template>
   <div class="page-grid cols-2">
     <div class="page-grid">
-      <t-card title="APRS 消息">
+      <t-card :title="$t('aprs.title')">
         <template #actions><TransportSwitch /></template>
         <div class="form-grid">
-          <div><label class="field-label">目标呼号</label><input v-model="form.destCall" class="input" placeholder="APRS" /></div>
-          <div><label class="field-label">目标 SSID</label><input v-model="form.destSsid" class="input" type="number" min="0" max="15" /></div>
-          <div><label class="field-label">源呼号</label><input v-model="form.srcCall" class="input" placeholder="BG1XXX" /></div>
-          <div><label class="field-label">源 SSID</label><input v-model="form.srcSsid" class="input" type="number" min="0" max="15" /></div>
-          <div><label class="field-label">收件人</label><input v-model="form.addressee" class="input" placeholder="BG1YYY" /></div>
-          <div><label class="field-label">路径</label><input v-model="form.path" class="input" placeholder="WIDE1-1,WIDE2-1" /></div>
-          <div class="wide"><label class="field-label">消息内容（仅可见 ASCII）</label><input v-model="form.message" class="input" placeholder="Hello from UV-K10 Pro" /></div>
+          <div><label class="field-label">{{ $t('aprs.targetCallsign') }}</label><input v-model="form.destCall" class="input" placeholder="APRS" /></div>
+          <div><label class="field-label">{{ $t('aprs.targetSsid') }}</label><input v-model="form.destSsid" class="input" type="number" min="0" max="15" /></div>
+          <div><label class="field-label">{{ $t('aprs.sourceCallsign') }}</label><input v-model="form.srcCall" class="input" placeholder="BG1XXX" /></div>
+          <div><label class="field-label">{{ $t('aprs.sourceSsid') }}</label><input v-model="form.srcSsid" class="input" type="number" min="0" max="15" /></div>
+          <div><label class="field-label">{{ $t('aprs.recipient') }}</label><input v-model="form.addressee" class="input" placeholder="BG1YYY" /></div>
+          <div><label class="field-label">{{ $t('aprs.path') }}</label><input v-model="form.path" class="input" placeholder="WIDE1-1,WIDE2-1" /></div>
+          <div class="wide"><label class="field-label">{{ $t('aprs.content') }}</label><input v-model="form.message" class="input" placeholder="Hello from UV-K10 Pro" /></div>
         </div>
         <div class="row" style="margin-top:16px">
-          <t-button variant="outline" @click="preview">预览帧</t-button>
-          <t-button theme="primary" @click="send">发送到设备</t-button>
-          <t-button variant="text" @click="saveDraft">保存草稿</t-button>
+          <t-button variant="outline" @click="preview">{{ $t('aprs.preview') }}</t-button>
+          <t-button theme="primary" @click="send">{{ $t('aprs.send') }}</t-button>
+          <t-button variant="text" @click="saveDraft">{{ $t('aprs.saveDraft') }}</t-button>
         </div>
       </t-card>
-      <t-card v-if="packetHex" title="AX.25 帧预览"><div class="mono preview">{{ packetHex }}</div></t-card>
+      <t-card v-if="packetHex" :title="$t('aprs.previewTitle')"><div class="mono preview">{{ packetHex }}</div></t-card>
     </div>
-    <t-card title="说明">
-      <p class="tips">消息经 AX.25/APRS 编码后，通过 type 733 报文发给手台，由手台自行发射。呼号只接受 A–Z0–9，消息内容只接受可打印 ASCII。</p>
-      <p class="tips">蓝牙与 USB 串口都支持；每次发送都会重新选择设备，发送完成后自动断开。</p>
+    <t-card :title="$t('aprs.infoTitle')">
+      <p class="tips">{{ $t('aprs.info1') }}</p>
+      <p class="tips">{{ $t('aprs.info2') }}</p>
     </t-card>
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -8,7 +9,9 @@ import { runOnce } from '../core/transport/index.js'
 import { readVfo, writeVfo } from '../core/operations.js'
 import * as session from '../core/session.js'
 import K8 from '../core/layout.js'
+import { tl } from '../i18n'
 
+const { t } = useI18n()
 const store = useAppStore()
 const router = useRouter()
 const items = ref([])
@@ -25,16 +28,16 @@ onMounted(refresh)
 
 async function read() {
   try {
-    await runOnce(store.mode, (transport) => readVfo(transport), '读取 VFO')
+    await runOnce(store.mode, (transport) => readVfo(transport), t('ops.readVfo'))
     refresh()
-    MessagePlugin.success('VFO 读取完成')
+    MessagePlugin.success(t('vfo.readDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
 async function write() {
   try {
-    await runOnce(store.mode, (transport) => writeVfo(transport), '写入 VFO')
-    MessagePlugin.success('VFO 写入完成')
+    await runOnce(store.mode, (transport) => writeVfo(transport), t('ops.writeVfo'))
+    MessagePlugin.success(t('vfo.writeDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
@@ -55,7 +58,7 @@ function closeEdit() {
 
 function save() {
   const state = session.getSession()
-  if (!state.vfoRaw) return MessagePlugin.error('请先读取 VFO')
+  if (!state.vfoRaw) return MessagePlugin.error(t('vfo.notRead'))
   const rxRaw = K8.mhzToRaw(form.rx)
   const txRaw = K8.mhzToRaw(form.tx)
   const raw = new Uint8Array(state.vfoRaw)
@@ -71,7 +74,7 @@ function save() {
   session.set({ vfoRaw: raw })
   closeEdit()
   refresh()
-  MessagePlugin.success('已保存到本地，请点击“写入 VFO”同步到设备')
+  MessagePlugin.success(t('vfo.savedLocal'))
 }
 </script>
 
@@ -82,30 +85,30 @@ function save() {
         <div class="row" style="width:100%">
           <strong>VFO</strong>
           <span class="spacer"></span>
-          <t-button size="small" variant="outline" @click="router.push('/channels')">返回信道列表</t-button>
+          <t-button size="small" variant="outline" @click="router.push('/channels')">{{ $t('vfo.back') }}</t-button>
         </div>
       </template>
       <template #actions><TransportSwitch /></template>
       <t-space break-line>
-        <t-button theme="primary" :loading="loading" @click="read">读取设备</t-button>
-        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">写入设备</t-button>
+        <t-button theme="primary" :loading="loading" @click="read">{{ $t('common.read') }}</t-button>
+        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">{{ $t('common.write') }}</t-button>
       </t-space>
-      <p class="tips">A/B 两面各 7 组，共 14 个槽位；名称由频段固定，不在记录内。修改只影响本地缓存。</p>
+      <p class="tips">{{ $t('vfo.tip') }}</p>
     </t-card>
 
-    <t-card title="VFO 槽位">
-      <div v-if="!items.length" class="muted">尚未读取 VFO，请先点击“读取设备”。</div>
+    <t-card :title="$t('vfo.slotsTitle')">
+      <div v-if="!items.length" class="muted">{{ $t('vfo.empty') }}</div>
       <div v-else class="table-wrap"><table class="grid">
-        <thead><tr><th>槽位</th><th>频段</th><th>接收</th><th>发射</th><th>功率</th><th>扫描范围</th><th></th></tr></thead>
+        <thead><tr><th>{{ $t('vfo.colSlot') }}</th><th>{{ $t('vfo.colBand') }}</th><th>{{ $t('vfo.colRxFreq') }}</th><th>{{ $t('vfo.colTxFreq') }}</th><th>{{ $t('vfo.colPower') }}</th><th>{{ $t('vfo.colScan') }}</th><th></th></tr></thead>
         <tbody>
           <tr v-for="(item, index) in items" :key="index">
             <td>{{ item.label }}</td>
             <td class="muted">{{ item.bandRange }}</td>
             <td class="mono">{{ item.rx || '-' }}</td>
             <td class="mono">{{ item.tx || '-' }}</td>
-            <td>{{ item.powerLabel }}</td>
+            <td>{{ tl(item.powerLabel) }}</td>
             <td class="mono">{{ item.scanStart || '-' }} ~ {{ item.scanEnd || '-' }}</td>
-            <td><t-button size="small" variant="text" theme="primary" @click="edit(index)">编辑</t-button></td>
+            <td><t-button size="small" variant="text" theme="primary" @click="edit(index)">{{ $t('vfo.edit') }}</t-button></td>
           </tr>
         </tbody>
       </table></div>
@@ -113,21 +116,21 @@ function save() {
 
     <t-dialog
       v-model:visible="editVisible"
-      :header="editing >= 0 ? `编辑 ${items[editing].label}` : '编辑 VFO'"
+      :header="editing >= 0 ? $t('vfo.editTitle', { label: items[editing].label }) : $t('vfo.editTitle', { label: 'VFO' })"
       width="560px"
-      :confirm-btn="'保存'"
-      :cancel-btn="'取消'"
+      :confirm-btn="$t('common.save')"
+      :cancel-btn="$t('common.cancel')"
       @confirm="save"
       @cancel="closeEdit"
       @close="closeEdit"
     >
       <div class="form-grid">
-        <div><label class="field-label">接收频率 MHz</label><input v-model="form.rx" class="input" /></div>
-        <div><label class="field-label">发射频率 MHz</label><input v-model="form.tx" class="input" /></div>
-        <div><label class="field-label">功率</label><select v-model.number="form.power" class="input"><option v-for="(label, value) in K8.OPTIONS.power" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">步进</label><select v-model.number="form.step" class="input"><option v-for="(label, value) in K8.OPTIONS.step" :key="value" :value="value">{{ label }}</option></select></div>
-        <div><label class="field-label">扫描起始 MHz（留空保留）</label><input v-model="form.scanStart" class="input" /></div>
-        <div><label class="field-label">扫描结束 MHz（留空保留）</label><input v-model="form.scanEnd" class="input" /></div>
+        <div><label class="field-label">{{ $t('vfo.rxFreq') }}</label><input v-model="form.rx" class="input" /></div>
+        <div><label class="field-label">{{ $t('vfo.txFreq') }}</label><input v-model="form.tx" class="input" /></div>
+        <div><label class="field-label">{{ $t('vfo.power') }}</label><select v-model.number="form.power" class="input"><option v-for="(label, value) in K8.OPTIONS.power" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('vfo.step') }}</label><select v-model.number="form.step" class="input"><option v-for="(label, value) in K8.OPTIONS.step" :key="value" :value="value">{{ tl(label) }}</option></select></div>
+        <div><label class="field-label">{{ $t('vfo.scanStart') }}</label><input v-model="form.scanStart" class="input" /></div>
+        <div><label class="field-label">{{ $t('vfo.scanEnd') }}</label><input v-model="form.scanEnd" class="input" /></div>
       </div>
     </t-dialog>
   </div>

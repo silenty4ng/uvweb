@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -9,21 +10,23 @@ import { readSettings, writeSettings, writeLogo } from '../core/operations.js'
 import * as session from '../core/session.js'
 import advanced from '../core/advanced.js'
 import K8 from '../core/layout.js'
+import { tl } from '../i18n'
 
+const { t } = useI18n()
 const store = useAppStore()
 const allTabs = [
-  { key: 'general', label: '总体设置' },
-  { key: 'keyboard', label: '按键设置' },
-  { key: 'dtmf', label: 'DTMF' },
-  { key: 'tone5', label: '5tone' },
-  { key: 'aprs', label: 'APRS' },
-  { key: 'hide', label: '隐藏参数' },
-  { key: 'dtmfContacts', label: 'DTMF联系人' },
-  { key: 'tone5Contacts', label: '5tone联系人' },
-  { key: 'bands', label: '频段组' },
-  { key: 'scan', label: '扫描列表' },
-  { key: 'sms', label: '预设短信' },
-  { key: 'picture', label: '开机图片' }
+  { key: 'general', labelKey: 'settings.tabGeneral' },
+  { key: 'keyboard', labelKey: 'settings.tabKeyboard' },
+  { key: 'dtmf', labelKey: 'settings.tabDtmf' },
+  { key: 'tone5', labelKey: 'settings.tabTone5' },
+  { key: 'aprs', labelKey: 'settings.tabAprs' },
+  { key: 'hide', labelKey: 'settings.tabHide' },
+  { key: 'dtmfContacts', labelKey: 'settings.tabDtmfContacts' },
+  { key: 'tone5Contacts', labelKey: 'settings.tabTone5Contacts' },
+  { key: 'bands', labelKey: 'settings.tabBands' },
+  { key: 'scan', labelKey: 'settings.tabScanlists' },
+  { key: 'sms', labelKey: 'settings.tabPreMsg' },
+  { key: 'picture', labelKey: 'settings.tabLogo' }
 ]
 const tabs = ref(advanced.visibleTabs(allTabs))
 const active = ref('general')
@@ -36,7 +39,7 @@ const contactsTone5 = ref([])
 const lockFreq = ref([])
 const logoBits = ref(new Uint8Array(1024))
 const logoReady = ref(false)
-const logoInfo = ref('尚未读取开机图片；可先“读取图片”或“上传图片”')
+const logoInfo = ref(t('settings.logoInfoNone'))
 const logoShareOpen = ref(false)
 const canvas = ref(null)
 const logoInput = ref(null)
@@ -62,7 +65,7 @@ function refresh() {
   if (bits) {
     logoBits.value = new Uint8Array(bits)
     logoReady.value = true
-    logoInfo.value = '本地缓存的开机图片；如需确认手台当前图片请重新“读取图片”'
+    logoInfo.value = t('settings.logoInfoLocal')
   }
   loaded.value = !!settings
   if (!settings) return
@@ -86,22 +89,22 @@ function refresh() {
 onMounted(refresh)
 
 function selectTab(key) {
-  if (!advanced.isTabAllowed(key)) return MessagePlugin.warning('该设置项尚未解锁')
+  if (!advanced.isTabAllowed(key)) return MessagePlugin.warning(t('settings.lockHint'))
   active.value = key
   nextTick(drawLogo)
 }
 
 async function read() {
   try {
-    await runOnce(store.mode, (transport) => readSettings(transport), '读取设置')
+    await runOnce(store.mode, (transport) => readSettings(transport), t('settings.opRead'))
     refresh()
-    MessagePlugin.success('设置读取完成')
+    MessagePlugin.success(t('settings.readDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
 function persistLocal() {
   const state = session.getSession()
-  if (!state.settings) throw new Error('请先读取设置')
+  if (!state.settings) throw new Error(t('settings.notRead'))
   session.set({
     settings: Object.assign({}, state.settings, {
       values: JSON.parse(JSON.stringify(values)),
@@ -112,11 +115,11 @@ function persistLocal() {
 }
 
 async function write() {
-  if (!loaded.value) return MessagePlugin.warning('请先读取设置')
+  if (!loaded.value) return MessagePlugin.warning(t('settings.notRead'))
   const password = K8.checkPassword(values.powerOnPassword)
   if (password.error) return MessagePlugin.error(password.error)
-  if (password.value && window.prompt('已设置开机密码，请再次输入以确认（6 位数字）') !== password.value) {
-    return MessagePlugin.error('两次输入的开机密码不一致，已取消写入')
+  if (password.value && window.prompt(t('settings.passwordPrompt')) !== password.value) {
+    return MessagePlugin.error(t('settings.passwordMismatch'))
   }
   try {
     persistLocal()
@@ -124,8 +127,8 @@ async function write() {
       contactsDtmf: contactsDtmf.value,
       contactsTone5: contactsTone5.value,
       lockFreq: lockFreq.value
-    }), '写入设置')
-    MessagePlugin.success('设置写入完成')
+    }), t('settings.opWrite'))
+    MessagePlugin.success(t('settings.writeDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
@@ -134,12 +137,12 @@ function fieldDisabled(field) { return !!field.editableWhen && !values[field.edi
 
 /** 优先信道下拉：无 / 每个本地信道 / 当前信道（CPS 用 23130 表示当前信道） */
 function buildPrioOptions(channels) {
-  const list = [{ label: '无', value: '' }]
+  const list = [{ label: t('settings.prioNone'), value: '' }]
   ;(channels || []).slice().sort((a, b) => a.index - b.index).forEach((ch) => {
     const no = String(Number(ch.index) + 1).padStart(3, '0')
     list.push({ label: `${no} ${ch.name || (ch.rx ? ch.rx + ' MHz' : '')}`.trim(), value: String(ch.index) })
   })
-  list.push({ label: '当前信道', value: 'current' })
+  list.push({ label: t('settings.prioCurrent'), value: 'current' })
   return list
 }
 
@@ -153,7 +156,7 @@ function prioFallback(value) {
 
 function prioFallbackText(value) {
   const index = Number(value)
-  return Number.isFinite(index) ? `信道 ${index + 1}（不在本地）` : `未知值 ${value}`
+  return Number.isFinite(index) ? t('settings.memberNotLocal', { n: index + 1 }) : t('settings.memberUnknown', { v: value })
 }
 
 /** 成员列只读渲染：按信道列表的内容（序号/名称/收发频率）逐条展示 */
@@ -162,9 +165,9 @@ function memberItems(list) {
   return (list.members || []).map((slot) => {
     const no = String(slot + 1).padStart(3, '0')
     const ch = channels.find((item) => Number(item.index) === Number(slot))
-    if (!ch) return { slot, no, name: '未同步', freq: '', missing: true }
+    if (!ch) return { slot, no, name: t('settings.memberNotSynced'), freq: '', missing: true }
     const freq = ch.rx ? (ch.tx && ch.tx !== ch.rx ? `${ch.rx} → ${ch.tx}` : ch.rx) : (ch.tx || '')
-    return { slot, no, name: ch.name || '未命名', freq, missing: false }
+    return { slot, no, name: ch.name || t('settings.memberUnnamed'), freq, missing: false }
   })
 }
 
@@ -197,16 +200,16 @@ async function readLogo() {
       logoInfo.value = parsed.hasImage
         ? '手台已有有效开机图片；写入会用下方预览图替换'
         : '手台当前无有效开机图片标志，写入时会自动补齐'
-    }, '读取开机图片')
+    }, t('settings.opReadLogo'))
     drawLogo()
-    MessagePlugin.success('开机图片已读取')
+    MessagePlugin.success(t('settings.logoReadDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
 function invertLogo() {
-  if (!logoReady.value) return MessagePlugin.warning('请先读取或上传图片')
+  if (!logoReady.value) return MessagePlugin.warning(t('settings.logoNotRead'))
   logoBits.value = K8.invertStartLogoBits(logoBits.value)
-  logoInfo.value = '已反色（黑白互换），点击“写入图片”生效'
+  logoInfo.value = t('settings.logoInfoInverted')
   drawLogo()
 }
 
@@ -225,60 +228,60 @@ function onLogoFile(event) {
     const rgba = ctx.getImageData(0, 0, c.width, c.height).data
     logoBits.value = K8.rgbaToStartLogo(rgba, c.width, c.height)
     logoReady.value = true
-    logoInfo.value = '已载入图片（128×64 二值化），点击“写入图片”生效'
+    logoInfo.value = t('settings.logoInfoLoaded')
     drawLogo()
-    MessagePlugin.success('图片已转换，请点击“写入图片”')
+    MessagePlugin.success(t('settings.logoConverted'))
   }
   image.src = URL.createObjectURL(file)
   event.target.value = ''
 }
 
 async function writeLogoData() {
-  if (!logoReady.value) return MessagePlugin.warning('请先读取或上传图片')
+  if (!logoReady.value) return MessagePlugin.warning(t('settings.logoNotRead'))
   try {
-    await runOnce(store.mode, (transport) => writeLogo(transport, logoBits.value), '写入开机图片')
-    logoInfo.value = '已写入手台；重启后生效'
-    MessagePlugin.success('开机图片已写入；如需开机显示，请把总体设置中的“开机界面选择”设为欢迎图片')
+    await runOnce(store.mode, (transport) => writeLogo(transport, logoBits.value), t('settings.opWriteLogo'))
+    logoInfo.value = t('settings.logoInfoWritten')
+    MessagePlugin.success(t('settings.logoWriteDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 </script>
 
 <template>
   <div class="page-grid">
-    <t-card title="设置同步">
+    <t-card :title="$t('settings.syncTitle')">
       <template #actions><TransportSwitch /></template>
       <t-space break-line>
-        <t-button theme="primary" :loading="loading" @click="read">读取设备</t-button>
-        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">写入设备</t-button>
-        <span class="muted">{{ loaded ? '已读取，可编辑后写入' : '尚未读取设置' }}</span>
+        <t-button theme="primary" :loading="loading" @click="read">{{ $t('settings.read') }}</t-button>
+        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">{{ $t('settings.write') }}</t-button>
+        <span class="muted">{{ loaded ? $t('settings.statusReady') : $t('settings.statusNotRead') }}</span>
       </t-space>
-      <p class="tips">未读取过的原始块不会被写入；预设短信和开机图片仅在内容变化时写回。</p>
+      <p class="tips">{{ $t('settings.tip') }}</p>
       <div class="seg-tabs">
-        <button v-for="tab in tabs" :key="tab.key" :class="{ active: active === tab.key }" @click="selectTab(tab.key)">{{ tab.label }}</button>
+        <button v-for="tab in tabs" :key="tab.key" :class="{ active: active === tab.key }" @click="selectTab(tab.key)">{{ $t(tab.labelKey) }}</button>
       </div>
     </t-card>
 
-    <t-card v-if="loaded && currentFields.length" :title="tabs.find(t => t.key === active)?.label">
+    <t-card v-if="loaded && currentFields.length" :title="tabs.find((tab) => tab.key === active) ? $t(tabs.find((tab) => tab.key === active).labelKey) : ''">
       <div class="form-grid">
         <div v-for="field in currentFields" :key="field.key">
-          <label class="field-label">{{ field.label }}</label>
+          <label class="field-label">{{ tl(field.label) }}</label>
           <select v-if="field.kind === 'option'" v-model="values[field.key]" class="input" :disabled="fieldDisabled(field)">
-            <option v-if="Number(values[field.key]) < 0" :value="-1" disabled>未设置</option>
-            <option v-for="(label, value) in fieldOptions(field)" :key="value" :value="value">{{ label }}</option>
+            <option v-if="Number(values[field.key]) < 0" :value="-1" disabled>{{ $t('common.notSet') }}</option>
+            <option v-for="(label, value) in fieldOptions(field)" :key="value" :value="value">{{ tl(label) }}</option>
           </select>
           <select v-else-if="field.kind === 'bool'" v-model.number="values[field.key]" class="input" :disabled="fieldDisabled(field)">
-            <option :value="0">关闭</option><option :value="1">打开</option>
+            <option :value="0">{{ $t('common.off') }}</option><option :value="1">{{ $t('common.on') }}</option>
           </select>
           <input v-else-if="field.kind === 'int'" v-model.number="values[field.key]" class="input" type="number" />
-          <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="field.placeholder || ''" />
+          <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" />
         </div>
       </div>
     </t-card>
 
     <t-card v-if="loaded && (active === 'dtmfContacts' || active === 'tone5Contacts')"
-      :title="active === 'dtmfContacts' ? 'DTMF 联系人' : '5tone 联系人'">
+      :title="active === 'dtmfContacts' ? $t('settings.contactsTitleDtmf') : $t('settings.contactsTitleTone5')">
       <table class="grid">
-        <thead><tr><th>序号</th><th>名称</th><th>ID</th></tr></thead>
+        <thead><tr><th>{{ $t('settings.colIndex') }}</th><th>{{ $t('settings.colName') }}</th><th>{{ $t('settings.colId') }}</th></tr></thead>
         <tbody>
           <tr v-for="item in active === 'dtmfContacts' ? contactsDtmf : contactsTone5" :key="item.index">
             <td class="mono">{{ item.index + 1 }}</td>
@@ -289,12 +292,12 @@ async function writeLogoData() {
       </table>
     </t-card>
 
-    <t-card v-if="loaded && active === 'bands'" title="频段组 / 锁频">
+    <t-card v-if="loaded && active === 'bands'" :title="`${$t('settings.bandsTitle')} / ${$t('settings.bandLock')}`">
       <div v-for="item in lockFreq" :key="item.index" class="band-group">
-        <div class="row"><strong>方案 {{ item.index + 1 }}</strong><label><input v-model="item.use" type="checkbox" /> 启用</label><input v-model="item.name" class="input short" maxlength="8" /></div>
+        <div class="row"><strong>{{ $t('settings.bandPlan', { n: item.index + 1 }) }}</strong><label><input v-model="item.use" type="checkbox" /> {{ $t('settings.bandEnable') }}</label><input v-model="item.name" class="input short" maxlength="8" /></div>
         <div class="band-grid">
           <div v-for="(band, bandIndex) in item.bands" :key="bandIndex" class="band">
-            <div class="row"><label><input v-model="band.enable" type="checkbox" /> 接收</label><label><input v-model="band.txEnable" type="checkbox" /> 发射</label></div>
+            <div class="row"><label><input v-model="band.enable" type="checkbox" /> {{ $t('settings.bandRx') }}</label><label><input v-model="band.txEnable" type="checkbox" /> {{ $t('settings.bandTx') }}</label></div>
             <input v-model="band.rxStart" class="input" /><input v-model="band.rxEnd" class="input" />
             <input v-model="band.txStart" class="input" /><input v-model="band.txEnd" class="input" />
           </div>
@@ -302,22 +305,22 @@ async function writeLogoData() {
       </div>
     </t-card>
 
-    <t-card v-if="loaded && active === 'scan'" title="扫描列表">
-      <p class="tips">成员列按已读取信道的「扫描列表」归属自动生成，只读展示对应信道内容；未读取信道时不显示成员。写入信道时会随信道一并向手台写扫描表。可修改列表名称与优先信道。</p>
+    <t-card v-if="loaded && active === 'scan'" :title="$t('settings.scanTitle')">
+      <p class="tips">{{ $t('settings.scanTip') }}</p>
       <div class="scan-list">
         <div class="scan-head">
-          <span>序号</span><span>名称</span><span>优先 1</span><span>优先 2</span><span>成员（只读）</span>
+          <span>{{ $t('settings.colIndex') }}</span><span>{{ $t('settings.colName') }}</span><span>{{ $t('settings.colPrio1') }}</span><span>{{ $t('settings.colPrio2') }}</span><span>{{ $t('settings.colMembers') }}</span>
         </div>
         <div v-for="item in scan" :key="item.index" class="scan-row">
           <span class="mono">{{ String(item.index + 1).padStart(2, '0') }}</span>
           <input v-model="item.name" class="input" maxlength="16" />
           <select v-model="item.priorityChannel1" class="input">
-            <option v-for="opt in prioOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-            <option v-if="prioFallback(item.priorityChannel1)" :value="item.priorityChannel1">{{ prioFallbackText(item.priorityChannel1) }}</option>
+            <option v-for="opt in prioOptions" :key="opt.value" :value="opt.value">{{ tl(opt.label) }}</option>
+            <option v-if="prioFallback(item.priorityChannel1)" :value="item.priorityChannel1">{{ tl(prioFallbackText(item.priorityChannel1)) }}</option>
           </select>
           <select v-model="item.priorityChannel2" class="input">
-            <option v-for="opt in prioOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-            <option v-if="prioFallback(item.priorityChannel2)" :value="item.priorityChannel2">{{ prioFallbackText(item.priorityChannel2) }}</option>
+            <option v-for="opt in prioOptions" :key="opt.value" :value="opt.value">{{ tl(opt.label) }}</option>
+            <option v-if="prioFallback(item.priorityChannel2)" :value="item.priorityChannel2">{{ tl(prioFallbackText(item.priorityChannel2)) }}</option>
           </select>
           <div class="scan-members">
             <span
@@ -330,34 +333,34 @@ async function writeLogoData() {
               <span class="member-name">{{ member.name }}</span>
               <span v-if="member.freq" class="mono member-freq">{{ member.freq }}</span>
             </span>
-            <span v-if="!channelsRead" class="member-empty">未读取信道</span>
-            <span v-else-if="!item.members.length" class="member-empty">（空）</span>
+            <span v-if="!channelsRead" class="member-empty">{{ $t('settings.memberNotRead') }}</span>
+            <span v-else-if="!item.members.length" class="member-empty">{{ $t('settings.memberEmpty') }}</span>
           </div>
         </div>
       </div>
     </t-card>
 
-    <t-card v-if="loaded && active === 'sms'" title="预设短信">
+    <t-card v-if="loaded && active === 'sms'" :title="$t('settings.preMsgTitle')">
       <div class="sms-list">
         <div v-for="item in sms" :key="item.slot" class="sms-row">
           <span class="mono">{{ String(item.slot + 1).padStart(2, '0') }}</span>
-          <input v-model="item.text" class="input" maxlength="48" :placeholder="item.used ? '' : '未使用'" />
+          <input v-model="item.text" class="input" maxlength="48" :placeholder="item.used ? '' : $t('settings.preMsgPlaceholder')" />
         </div>
       </div>
     </t-card>
 
-    <t-card v-if="active === 'picture'" title="开机图片">
-      <p class="tips">128×64 单色位图；bit=1 显示黑色。支持读取、上传图片、反色和写入。</p>
+    <t-card v-if="active === 'picture'" :title="$t('settings.logoTitle')">
+      <p class="tips">{{ $t('settings.logoTip') }}</p>
       <canvas ref="canvas" width="512" height="256" class="logo-canvas" :class="{ blank: !logoReady }"></canvas>
       <p class="tips" style="margin-top:10px">{{ logoInfo }}</p>
       <div class="row" style="margin-top:6px">
-        <t-button size="small" variant="outline" :loading="loading" @click="readLogo">读取图片</t-button>
-        <t-button size="small" variant="outline" @click="logoInput.click()">上传图片</t-button>
+        <t-button size="small" variant="outline" :loading="loading" @click="readLogo">{{ $t('settings.readLogo') }}</t-button>
+        <t-button size="small" variant="outline" @click="logoInput.click()">{{ $t('settings.uploadLogo') }}</t-button>
         <input ref="logoInput" type="file" accept="image/*" hidden @change="onLogoFile" />
-        <t-button size="small" variant="outline" :disabled="!logoReady" @click="invertLogo">反色</t-button>
-        <t-button size="small" theme="primary" :loading="loading" :disabled="!logoReady" @click="writeLogoData">写入图片</t-button>
+        <t-button size="small" variant="outline" :disabled="!logoReady" @click="invertLogo">{{ $t('settings.invertLogo') }}</t-button>
+        <t-button size="small" theme="primary" :loading="loading" :disabled="!logoReady" @click="writeLogoData">{{ $t('settings.writeLogo') }}</t-button>
         <t-button size="small" variant="outline" :disabled="!logoReady" @click="logoShareOpen = !logoShareOpen">
-          {{ logoShareOpen ? '收起分享码' : '分享开机图片' }}
+          {{ logoShareOpen ? $t('settings.hideShare') : $t('settings.shareLogo') }}
         </t-button>
       </div>
       <div v-if="logoShareOpen" class="logo-share">

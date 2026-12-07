@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -8,7 +9,9 @@ import { runOnce, detectDevice } from '../core/transport/index.js'
 import K8 from '../core/layout.js'
 import backup from '../core/backup.js'
 import * as session from '../core/session.js'
+import { formatDateTime } from '../i18n'
 
+const { t } = useI18n()
 const store = useAppStore()
 const jsonInput = ref(null)
 const binInput = ref(null)
@@ -21,7 +24,7 @@ function refreshSummary() {
     settings: !!s.settings,
     fm: !!s.fm,
     vfo: !!s.vfoRaw,
-    channelsAt: s.syncedAt?.channels ? new Date(s.syncedAt.channels).toLocaleString('zh-CN') : '-'
+    channelsAt: s.syncedAt?.channels ? formatDateTime(s.syncedAt.channels) : '-'
   }
 }
 refreshSummary()
@@ -31,14 +34,14 @@ function fail(err) { MessagePlugin.error(err.message || String(err)) }
 async function detect() {
   try {
     const info = await detectDevice(store.mode)
-    MessagePlugin.success(`设备就绪：${info.version || info.name}`)
+    MessagePlugin.success(t('device.deviceReady', { name: info.version || info.name }))
   } catch (err) { fail(err) }
 }
 
 async function reboot() {
   try {
-    await runOnce(store.mode, (transport) => transport.reboot(), '重启设备')
-    MessagePlugin.success('重启指令已发送')
+    await runOnce(store.mode, (transport) => transport.reboot(), t('device.reboot'))
+    MessagePlugin.success(t('device.rebootSent'))
   } catch (err) { fail(err) }
 }
 
@@ -49,8 +52,8 @@ async function doBackup() {
         onBlock: (done, total) => store.setProgress(done / total * 100)
       })
       const saved = backup.saveToFile(backup.serialize(bytes))
-      MessagePlugin.success(`备份已下载：${saved.name}`)
-    }, '备份到文件')
+      MessagePlugin.success(t('device.backupDone', { name: saved.name }))
+    }, t('device.backup'))
   } catch (err) { fail(err) }
 }
 
@@ -61,8 +64,8 @@ async function doFullBackup() {
         onBlock: (done, total) => store.setProgress(done / total * 100)
       })
       const saved = backup.saveBin(bytes)
-      MessagePlugin.success(`整片镜像已下载：${saved.name}`)
-    }, '完整备份')
+      MessagePlugin.success(t('device.imageDone', { name: saved.name }))
+    }, t('device.fullBackupOp'))
   } catch (err) { fail(err) }
 }
 
@@ -95,7 +98,7 @@ async function onJsonFile(event) {
   try {
     const parsed = backup.parse(await backup.readFile(file))
     applyRestoredCache(parsed.bytes)
-    MessagePlugin.success(`已恢复 ${backup.rangeLabel(parsed.meta)} 配置到缓存，请到各页面写入设备`)
+    MessagePlugin.success(t('device.restored', { range: backup.rangeLabel(parsed.meta) }))
   } catch (err) { fail(err) }
   event.target.value = ''
 }
@@ -105,16 +108,16 @@ async function onBinFile(event) {
   if (!file) return
   try {
     const bytes = await backup.readBin(file)
-    if (!backup.isFullImage(bytes)) throw new Error('整片镜像长度不符，应为 2093056 B')
+    if (!backup.isFullImage(bytes)) throw new Error(t('device.imageBadLength'))
     const dialog = DialogPlugin.confirm({
-      header: '整片镜像恢复',
-      body: '该操作会覆盖设备 0x000000–0x1FF000 的全部数据，耗时较长且不可撤销。确定继续吗？',
-      confirmBtn: '确认恢复',
+      header: t('device.imageRestoreTitle'),
+      body: t('device.imageRestoreBody'),
+      confirmBtn: t('device.confirmRestore'),
       onConfirm: async () => {
         dialog.hide()
         try {
-          await runOnce(store.mode, (transport) => backup.writeFull(bytes, transport, (done, total) => store.setProgress(done / total * 100)), '整片镜像恢复')
-          MessagePlugin.success('整片镜像恢复完成')
+          await runOnce(store.mode, (transport) => backup.writeFull(bytes, transport, (done, total) => store.setProgress(done / total * 100)), t('device.imageRestoreTitle'))
+          MessagePlugin.success(t('device.imageRestoreDone'))
         } catch (err) { fail(err) }
       }
     })
@@ -124,9 +127,9 @@ async function onBinFile(event) {
 
 function clearCache() {
   const dialog = DialogPlugin.confirm({
-    header: '清空本地配置',
-    body: '只会清空浏览器中的本地配置数据，不会修改设备。确定继续吗？',
-    onConfirm: () => { session.clear(); refreshSummary(); dialog.hide(); MessagePlugin.success('本地配置已清空') }
+    header: t('device.clearCache'),
+    body: t('device.clearCacheBody'),
+    onConfirm: () => { session.clear(); refreshSummary(); dialog.hide(); MessagePlugin.success(t('device.cacheCleared')) }
   })
 }
 
@@ -136,43 +139,43 @@ const canDetect = computed(() => !store.operation.active)
 <template>
   <div class="page-grid cols-2">
     <div class="page-grid">
-      <t-card title="连接模式">
+      <t-card :title="$t('device.connectMode')">
         <t-space direction="vertical" size="medium">
           <TransportSwitch />
-          <p class="tips">配置数据保存在本机浏览器；设备不会被记住。每次“读取设备”“写入设备”“检测设备”都会弹出系统选择器，操作完成后自动断开。</p>
+          <p class="tips">{{ $t('device.connectTips') }}</p>
           <t-space>
-            <t-button theme="primary" :disabled="!canDetect" @click="detect">检测设备</t-button>
-            <t-button theme="default" :disabled="!canDetect" @click="reboot">重启设备</t-button>
+            <t-button theme="primary" :disabled="!canDetect" @click="detect">{{ $t('device.detect') }}</t-button>
+            <t-button theme="default" :disabled="!canDetect" @click="reboot">{{ $t('device.reboot') }}</t-button>
           </t-space>
         </t-space>
       </t-card>
 
-      <t-card title="本地配置">
+      <t-card :title="$t('device.localConfig')">
         <t-descriptions :column="2" bordered>
-          <t-descriptions-item label="信道缓存">{{ summary.channels }} 条</t-descriptions-item>
-          <t-descriptions-item label="最后同步">{{ summary.channelsAt }}</t-descriptions-item>
-          <t-descriptions-item label="设置缓存">{{ summary.settings ? '已读取' : '未读取' }}</t-descriptions-item>
-          <t-descriptions-item label="收音机缓存">{{ summary.fm ? '已读取' : '未读取' }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('device.channelsCached')">{{ $t('device.entries', { n: summary.channels }) }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('device.lastSync')">{{ summary.channelsAt }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('device.settingsCached')">{{ summary.settings ? $t('device.read') : $t('device.notRead') }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('device.fmCached')">{{ summary.fm ? $t('device.read') : $t('device.notRead') }}</t-descriptions-item>
         </t-descriptions>
         <div class="row" style="margin-top:14px">
-          <t-button theme="danger" variant="outline" @click="clearCache">清空本地配置</t-button>
+          <t-button theme="danger" variant="outline" @click="clearCache">{{ $t('device.clearCache') }}</t-button>
         </div>
       </t-card>
 
-      <t-card title="备份与恢复">
+      <t-card :title="$t('device.backupTitle')">
         <t-space direction="vertical">
           <div class="row">
-            <t-button theme="primary" variant="outline" @click="doBackup">备份到文件</t-button>
-            <t-button theme="default" variant="outline" @click="jsonInput.click()">恢复备份到缓存</t-button>
+            <t-button theme="primary" variant="outline" @click="doBackup">{{ $t('device.backup') }}</t-button>
+            <t-button theme="default" variant="outline" @click="jsonInput.click()">{{ $t('device.restoreCache') }}</t-button>
             <input ref="jsonInput" type="file" accept=".json,application/json" hidden @change="onJsonFile" />
           </div>
-          <p class="tips">备份范围约 280 KB，包含信道、设置、收音机、短信、开机图片等；恢复到缓存后需到对应页面点击“写入设备”。</p>
+          <p class="tips">{{ $t('device.backupTips') }}</p>
           <div class="row">
-            <t-button theme="warning" variant="outline" @click="doFullBackup">完整备份（高级）</t-button>
-            <t-button theme="danger" variant="outline" @click="binInput.click()">整片镜像恢复（高级）</t-button>
+            <t-button theme="warning" variant="outline" @click="doFullBackup">{{ $t('device.fullBackup') }}</t-button>
+            <t-button theme="danger" variant="outline" @click="binInput.click()">{{ $t('device.fullRestore') }}</t-button>
             <input ref="binInput" type="file" accept=".bin,application/octet-stream" hidden @change="onBinFile" />
           </div>
-          <p class="tips">整片镜像为 2 MB，约 1.6 万次 128B 写入，耗时较长；操作前请确认电量并保持连接。</p>
+          <p class="tips">{{ $t('device.fullBackupTips') }}</p>
         </t-space>
       </t-card>
     </div>

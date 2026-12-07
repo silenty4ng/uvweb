@@ -17,30 +17,30 @@ import ShareView from '../views/ShareView.vue'
 const stub = (title) => ({ component: Stub, meta: { title } })
 
 const routes = [
-  { path: '/', name: 'device', component: DeviceView, meta: { title: '设备与备份' } },
-  { path: '/firmware', name: 'firmware', component: FirmwareView, meta: { title: '固件升级' } },
+  { path: '/', name: 'device', component: DeviceView, meta: { titleKey: 'app.navDeviceBackup' } },
+  { path: '/firmware', name: 'firmware', component: FirmwareView, meta: { titleKey: 'app.navFirmware' } },
   {
     path: '/firmware/gb18030',
     name: 'firmware-gb18030',
     component: Gb18030View,
-    meta: { title: '中文增强固件', parentLabel: '固件升级', parentPath: '/firmware' }
+    meta: { titleKey: 'app.navGb18030Fw', parentLabelKey: 'app.navFirmware', parentPath: '/firmware' }
   },
-  { path: '/channels', name: 'channels', component: ChannelsView, meta: { title: '信道' } },
-  { path: '/channel-edit/:index', name: 'channel-edit', component: ChannelEditView, meta: { title: '编辑信道' } },
+  { path: '/channels', name: 'channels', component: ChannelsView, meta: { titleKey: 'app.navChannels' } },
+  { path: '/channel-edit/:index', name: 'channel-edit', component: ChannelEditView, meta: { titleKey: 'app.navChannelEdit' } },
   {
     path: '/channels/batch',
     name: 'channel-batch',
     component: ChannelBatchView,
-    meta: { title: '批量编辑', parentLabel: '信道', parentPath: '/channels', menu: '/channels' }
+    meta: { titleKey: 'app.navChannelBatch', parentLabelKey: 'app.navChannels', parentPath: '/channels', menu: '/channels' }
   },
   { path: '/channel-batch', redirect: '/channels/batch' },
-  { path: '/vfo', name: 'vfo', component: VfoView, meta: { title: 'VFO' } },
-  { path: '/fm', name: 'fm', component: FmView, meta: { title: '收音机' } },
-  { path: '/settings', name: 'settings', component: SettingsView, meta: { title: '设置' } },
-  { path: '/message', name: 'message', component: MessageView, meta: { title: 'APRS 消息' } },
-  { path: '/location', name: 'location', component: LocationSyncView, meta: { title: '定位同步' } },
-  { path: '/relay', name: 'relay', component: RelayView, meta: { title: '中继台' } },
-  { path: '/share', name: 'share', component: ShareView, meta: { title: '分享码' } }
+  { path: '/vfo', name: 'vfo', component: VfoView, meta: { titleKey: 'app.navVfo' } },
+  { path: '/fm', name: 'fm', component: FmView, meta: { titleKey: 'app.navFm' } },
+  { path: '/settings', name: 'settings', component: SettingsView, meta: { titleKey: 'app.navSettings' } },
+  { path: '/message', name: 'message', component: MessageView, meta: { titleKey: 'app.navMessage' } },
+  { path: '/location', name: 'location', component: LocationSyncView, meta: { titleKey: 'app.navLocation' } },
+  { path: '/relay', name: 'relay', component: RelayView, meta: { titleKey: 'app.navRelay' } },
+  { path: '/share', name: 'share', component: ShareView, meta: { titleKey: 'app.navShare' } }
 ]
 
 export default createRouter({

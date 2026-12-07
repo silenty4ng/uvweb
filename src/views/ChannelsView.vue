@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -9,7 +10,9 @@ import { runOnce } from '../core/transport/index.js'
 import { readChannels, writeChannels } from '../core/operations.js'
 import * as session from '../core/session.js'
 import K8 from '../core/layout.js'
+import { tl } from '../i18n'
 
+const { t } = useI18n()
 const store = useAppStore()
 const router = useRouter()
 const channels = ref([])
@@ -21,8 +24,8 @@ const shareOpen = ref(false)
 const shareIndex = ref(null)
 
 const shareTitle = computed(() => (shareIndex.value == null
-  ? '生成分享码 · 全部信道'
-  : `生成分享码 · CH-${String(shareIndex.value + 1).padStart(3, '0')}`))
+  ? t('channels.shareTitleAll')
+  : t('channels.shareTitleOne', { n: String(shareIndex.value + 1).padStart(3, '0') })))
 
 function openShare(index = null) {
   shareIndex.value = index
@@ -44,8 +47,8 @@ function toneText(ch) {
   const fmt = (type, text) => (text ? ((type === 2 || type === 3 ? 'D' : '') + text) : '')
   const rx = fmt(ch.rxToneType, ch.rxToneText)
   const tx = fmt(ch.txToneType, ch.txToneText)
-  if (rx && tx && rx !== tx) return `收 ${rx} / 发 ${tx}`
-  return rx || (tx ? `发 ${tx}` : '-')
+  if (rx && tx && rx !== tx) return t('channels.toneRxTx', { rx, tx })
+  return rx || (tx ? t('channels.toneTx', { tx }) : '-')
 }
 
 const slots = computed(() => {
@@ -65,20 +68,20 @@ async function read() {
   try {
     await runOnce(store.mode, (transport) => readChannels(transport, {
       onBlock: (percent) => store.setProgress(percent)
-    }), '读取信道')
+    }), t('channels.opRead'))
     refresh()
-    MessagePlugin.success(`读取完成，共 ${usedCount.value} 条`)
+    MessagePlugin.success(t('channels.readDone', { n: usedCount.value }))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
 async function write() {
-  if (!channels.value.length) return MessagePlugin.warning('本地没有信道数据')
+  if (!channels.value.length) return MessagePlugin.warning(t('channels.emptyLocal'))
   try {
     await runOnce(store.mode, (transport) => writeChannels(transport, {
       onBlock: (percent) => store.setProgress(percent)
-    }), '写入信道')
+    }), t('channels.opWrite'))
     refresh()
-    MessagePlugin.success('写入完成')
+    MessagePlugin.success(t('common.writeDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
@@ -91,7 +94,7 @@ function firstFree() {
 
 function add() {
   const index = firstFree()
-  if (index < 0) return MessagePlugin.warning('999 个信道槽位已全部使用')
+  if (index < 0) return MessagePlugin.warning(t('channels.slotsFull'))
   router.push(`/channel-edit/${index}`)
 }
 
@@ -99,8 +102,8 @@ function edit(index) { router.push(`/channel-edit/${index}`) }
 
 function remove(index) {
   const dialog = DialogPlugin.confirm({
-    header: '删除信道',
-    body: `确定从本地配置中删除信道 ${index + 1} 吗？设备数据不会改变，直到下次写入。`,
+    header: t('channels.deleteTitle'),
+    body: t('channels.deleteBody', { n: index + 1 }),
     onConfirm: () => {
       session.set({ channels: channels.value.filter((ch) => Number(ch.index) !== index) })
       dialog.hide()
@@ -143,18 +146,18 @@ function applyMove(from, to) {
   })
   session.set({ channels, channelRaw: { records, flags } })
   refresh()
-  MessagePlugin.success('顺序已调整，写入设备后生效')
+  MessagePlugin.success(t('channels.reordered'))
   return true
 }
 
 function move(index) {
   const input = window.prompt(
-    `将信道 ${index + 1} 移动到哪里？（1–999，该位置及之后的信道依次后移）`,
+    t('channels.movePrompt', { n: index + 1 }),
     String(index + 1)
   )
   if (!input) return
   const to = Number(input) - 1
-  if (!Number.isInteger(to) || to < 0 || to >= K8.TABLES.channel.count) return MessagePlugin.error('槽位无效')
+  if (!Number.isInteger(to) || to < 0 || to >= K8.TABLES.channel.count) return MessagePlugin.error(t('channels.invalidSlot'))
   if (to === index) return
   applyMove(index, to)
 }
@@ -202,8 +205,8 @@ function dropRow(event) {
 
 function clearAll() {
   const dialog = DialogPlugin.confirm({
-    header: '清空本地信道',
-    body: '只会清空浏览器中的信道配置，不会修改设备。确定继续吗？',
+    header: t('channels.clearTitle'),
+    body: t('channels.clearBody'),
     onConfirm: () => {
       session.set({ channels: [], channelRaw: null })
       dialog.hide()
@@ -218,41 +221,41 @@ function clearAll() {
     <t-card>
       <template #title>
         <div class="row" style="width:100%">
-          <strong>信道列表</strong>
-          <span class="muted">共 {{ usedCount }} / 999 条</span>
+          <strong>{{ $t('channels.title') }}</strong>
+          <span class="muted">{{ $t('channels.usedCount', { used: usedCount, total: 999 }) }}</span>
           <span class="spacer"></span>
           <TransportSwitch />
         </div>
       </template>
       <t-space break-line>
-        <t-button theme="primary" :loading="loading" @click="read">读取设备</t-button>
-        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">写入设备</t-button>
-        <t-button variant="outline" @click="router.push('/channels/batch')">批量编辑</t-button>
-        <t-button variant="outline" :disabled="!usedCount" @click="openShare()">生成分享码</t-button>
+        <t-button theme="primary" :loading="loading" @click="read">{{ $t('common.read') }}</t-button>
+        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">{{ $t('common.write') }}</t-button>
+        <t-button variant="outline" @click="router.push('/channels/batch')">{{ $t('channels.batch') }}</t-button>
+        <t-button variant="outline" :disabled="!usedCount" @click="openShare()">{{ $t('channels.shareAll') }}</t-button>
         <t-button variant="outline" @click="router.push('/vfo')">VFO</t-button>
-        <t-button variant="outline" @click="router.push('/relay')">中继台导入</t-button>
-        <t-button theme="danger" variant="text" @click="clearAll">清空本地</t-button>
+        <t-button variant="outline" @click="router.push('/relay')">{{ $t('channels.relayImport') }}</t-button>
+        <t-button theme="danger" variant="text" @click="clearAll">{{ $t('channels.clearLocal') }}</t-button>
       </t-space>
-      <p class="tips">每次读取/写入都会重新选择设备；编辑只修改本地配置，点击“写入设备”后才会同步到手台。</p>
+      <p class="tips">{{ $t('channels.tips') }}</p>
     </t-card>
 
     <t-card v-if="shareOpen" :title="shareTitle">
       <template #actions>
-        <t-button size="small" variant="text" @click="shareOpen = false">关闭</t-button>
+        <t-button size="small" variant="text" @click="shareOpen = false">{{ $t('common.close') }}</t-button>
       </template>
       <ShareCodePanel kind="channels" :only-index="shareIndex" />
     </t-card>
 
     <t-card>
       <div class="row pager">
-        <t-button size="small" variant="outline" :disabled="page <= 1" @click="page--">上一页</t-button>
-        <span class="pager-num">第 <strong>{{ page }}</strong> / {{ pageCount }} 页</span>
-        <t-button size="small" variant="outline" :disabled="page >= pageCount" @click="page++">下一页</t-button>
-        <span class="muted">显示 {{ (page - 1) * pageSize + 1 }}–{{ Math.min(page * pageSize, slots.length) }}</span>
+        <t-button size="small" variant="outline" :disabled="page <= 1" @click="page--">{{ $t('channels.prevPage') }}</t-button>
+        <span class="pager-num">{{ $t('channels.pageInfo', { page, pages: pageCount }) }}</span>
+        <t-button size="small" variant="outline" :disabled="page >= pageCount" @click="page++">{{ $t('channels.nextPage') }}</t-button>
+        <span class="muted">{{ $t('channels.showing', { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, slots.length) }) }}</span>
       </div>
       <div class="table-wrap">
       <table class="grid">
-        <thead><tr><th class="drag-col"></th><th>序号</th><th>名称</th><th>接收</th><th>发射</th><th>功率</th><th>亚音</th><th>操作</th></tr></thead>
+        <thead><tr><th class="drag-col"></th><th>{{ $t('channels.colIndex') }}</th><th>{{ $t('channels.colName') }}</th><th>{{ $t('channels.colRx') }}</th><th>{{ $t('channels.colTx') }}</th><th>{{ $t('channels.colPower') }}</th><th>{{ $t('channels.colTone') }}</th><th>{{ $t('channels.colActions') }}</th></tr></thead>
         <tbody>
           <tr
             v-for="ch in visible"
@@ -271,7 +274,7 @@ function clearAll() {
                 v-if="!ch.empty"
                 class="drag-handle"
                 draggable="true"
-                title="拖动调整顺序"
+                :title="$t('channels.dragHandle')"
                 @dragstart="startDrag(ch, $event)"
                 @dragend="endDrag"
               ></span>
@@ -280,14 +283,14 @@ function clearAll() {
             <td>{{ ch.name || '-' }}</td>
             <td class="mono">{{ ch.rx || '-' }}</td>
             <td class="mono">{{ ch.tx || '-' }}</td>
-            <td>{{ ch.powerLabel || (ch.empty ? '-' : ch.power) }}</td>
+            <td>{{ tl(ch.powerLabel) || (ch.empty ? '-' : ch.power) }}</td>
             <td class="mono">{{ toneText(ch) }}</td>
             <td>
               <t-space size="small">
-                <t-button size="small" variant="text" theme="primary" @click="edit(ch.index)">{{ ch.empty ? '新增' : '编辑' }}</t-button>
-                <t-button v-if="!ch.empty" size="small" variant="text" @click="openShare(ch.index)">分享</t-button>
-                <t-button v-if="!ch.empty" size="small" variant="text" @click="move(ch.index)">移动</t-button>
-                <t-button v-if="!ch.empty" size="small" variant="text" theme="danger" @click="remove(ch.index)">删除</t-button>
+                <t-button size="small" variant="text" theme="primary" @click="edit(ch.index)">{{ ch.empty ? $t('channels.add') : $t('common.edit') }}</t-button>
+                <t-button v-if="!ch.empty" size="small" variant="text" @click="openShare(ch.index)">{{ $t('channels.shareBtn') }}</t-button>
+                <t-button v-if="!ch.empty" size="small" variant="text" @click="move(ch.index)">{{ $t('channels.move') }}</t-button>
+                <t-button v-if="!ch.empty" size="small" variant="text" theme="danger" @click="remove(ch.index)">{{ $t('common.delete') }}</t-button>
               </t-space>
             </td>
           </tr>

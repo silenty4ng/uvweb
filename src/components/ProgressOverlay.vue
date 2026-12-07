@@ -1,14 +1,15 @@
 <script setup>
 import { useAppStore } from '../stores'
+import { tl } from '../i18n'
 const store = useAppStore()
 </script>
 
 <template>
   <div v-if="store.operation.active" class="overlay">
     <div class="panel">
-      <strong>{{ store.operation.label }}</strong>
+      <strong>{{ tl(store.operation.label) }}</strong>
       <div class="track"><div class="fill" :style="{ width: store.operation.progress + '%' }"></div></div>
-      <span class="muted">设备操作期间请保持连接稳定</span>
+      <span class="muted">{{ $t('status.overlay') }}</span>
     </div>
   </div>
 </template>

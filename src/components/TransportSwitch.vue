@@ -1,18 +1,20 @@
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores'
 
+const { t } = useI18n()
 const store = useAppStore()
-const modes = [
-  { value: 'ble', label: '蓝牙 BLE' },
-  { value: 'serial', label: 'USB 串口' }
-]
+const modes = computed(() => [
+  { value: 'ble', label: t('transport.ble') },
+  { value: 'serial', label: t('transport.serial') }
+])
 const mock = computed(() => new URLSearchParams(window.location.search).get('mock') === '1')
 </script>
 
 <template>
   <div class="row">
-    <span class="muted">连接方式</span>
+    <span class="muted">{{ $t('transport.label') }}</span>
     <t-button
       v-for="item in modes"
       :key="item.value"
@@ -21,7 +23,7 @@ const mock = computed(() => new URLSearchParams(window.location.search).get('moc
       :variant="store.mode === item.value ? 'base' : 'outline'"
       @click="store.setMode(item.value)"
     >{{ item.label }}</t-button>
-    <t-tag v-if="mock" theme="warning" variant="light">模拟设备</t-tag>
-    <span class="muted">每次设备操作都会重新选择设备</span>
+    <t-tag v-if="mock" theme="warning" variant="light">{{ $t('transport.mock') }}</t-tag>
+    <span class="muted">{{ $t('transport.repick') }}</span>
   </div>
 </template>

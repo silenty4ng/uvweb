@@ -1,8 +1,8 @@
 <template>
-  <t-card title="建设中">
+  <t-card :title="$t('stub.title')">
     <t-space direction="vertical">
-      <p>该页面将在后续步骤中实现。</p>
-      <t-button theme="primary" @click="$router.push('/')">返回设备页</t-button>
+      <p>{{ $t('stub.body') }}</p>
+      <t-button theme="primary" @click="$router.push('/')">{{ $t('stub.back') }}</t-button>
     </t-space>
   </t-card>
 </template>

@@ -1,26 +1,28 @@
 <script setup>
 import { nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import advanced from '../core/advanced.js'
 
+const { t } = useI18n()
 const store = useAppStore()
 const body = ref(null)
 
 function clear() {
   const result = advanced.recordClearTap()
   store.clearLogs()
-  if (result === 'unlock') MessagePlugin.success('高级设置项已解锁')
-  else if (result === 'lock') MessagePlugin.info('高级设置项已重新隐藏')
+  if (result === 'unlock') MessagePlugin.success(t('log.unlock'))
+  else if (result === 'lock') MessagePlugin.info(t('log.relock'))
 }
 
 async function copy() {
   const text = store.logs.map((item) => `${item.time} [${item.level}] ${item.message}`).join('\n')
   try {
     await navigator.clipboard.writeText(text)
-    MessagePlugin.success('日志已复制')
+    MessagePlugin.success(t('log.copied'))
   } catch (e) {
-    MessagePlugin.error('复制失败：' + e.message)
+    MessagePlugin.error(t('common.copyFail') + e.message)
   }
 }
 
@@ -28,15 +30,15 @@ defineExpose({ scrollToBottom: async () => { await nextTick(); if (body.value) b
 </script>
 
 <template>
-  <t-card title="通信日志" class="log-card">
+  <t-card :title="$t('log.title')" class="log-card">
     <template #actions>
       <t-space size="small">
-        <t-button size="small" variant="text" @click="copy">复制</t-button>
-        <t-button size="small" variant="text" theme="danger" @click="clear">清空</t-button>
+        <t-button size="small" variant="text" @click="copy">{{ $t('log.copy') }}</t-button>
+        <t-button size="small" variant="text" theme="danger" @click="clear">{{ $t('log.clear') }}</t-button>
       </t-space>
     </template>
     <div ref="body" class="log-body mono" :class="{ empty: !store.logs.length }">
-      <div v-if="!store.logs.length" class="muted">暂无日志</div>
+      <div v-if="!store.logs.length" class="muted">{{ $t('log.empty') }}</div>
       <div v-for="(item, index) in store.logs" :key="index" class="log-line" :class="item.level">
         <span class="log-time">{{ item.time }}</span>
         <span class="log-level">{{ item.level }}</span>

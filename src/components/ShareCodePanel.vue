@@ -1,10 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import channelShare from '../core/channel-share.js'
 import logoShare from '../core/logo-share.js'
 import * as session from '../core/session.js'
 import { publishShare, checkShareReview } from '../services/http.js'
+
+const { t } = useI18n()
 
 /**
  * 分享码生成面板：信道页（全部 / 单条）与开机图片页共用。
@@ -33,13 +36,13 @@ const sourceCount = computed(() => {
 const sourceLabel = computed(() => {
   if (isLogo.value) {
     return sourceCount.value
-      ? '将打包本机开机图片（128×64 单色位图）'
-      : '本机暂无可分享的开机图片，请先读取或上传图片'
+      ? t('shareCode.sourceLogoOk')
+      : t('shareCode.sourceLogoEmpty')
   }
-  if (!sourceCount.value) return '本机暂无可分享的信道'
+  if (!sourceCount.value) return t('shareCode.sourceChannelsEmpty')
   return props.onlyIndex == null
-    ? `将打包本机全部 ${sourceCount.value} 条信道`
-    : `将打包第 ${props.onlyIndex + 1} 号信道的 1 条数据`
+    ? t('shareCode.sourceAll', { n: sourceCount.value })
+    : t('shareCode.sourceOne', { n: props.onlyIndex + 1 })
 })
 
 let timer = 0
@@ -59,7 +62,7 @@ function waitReview(traceId) {
     let tries = 0
     const tick = async () => {
       if (stopped) return resolve()
-      if (tries >= 60) return reject(new Error('图片审核超时，请稍后重试'))
+      if (tries >= 60) return reject(new Error(t('shareCode.reviewTimeout')))
       tries++
       try {
         const result = await checkShareReview(traceId)
@@ -79,8 +82,8 @@ function waitReview(traceId) {
 }
 
 async function generate() {
-  if (!privacy.value) return MessagePlugin.warning('请先勾选同意隐私说明')
-  if (!sourceCount.value) return MessagePlugin.warning(isLogo.value ? '请先读取或上传开机图片' : '本机没有可分享的信道')
+  if (!privacy.value) return MessagePlugin.warning(t('shareCode.privacyFirst'))
+  if (!sourceCount.value) return MessagePlugin.warning(isLogo.value ? t('shareCode.logoNotRead') : t('shareCode.channelsEmpty'))
   code.value = ''
   error.value = ''
   publishing.value = true
@@ -93,11 +96,11 @@ async function generate() {
     const result = await publishShare(payload)
     if (result.pending) {
       await waitReview(result.traceId)
-      if (!code.value && !error.value) MessagePlugin.warning('审核还在进行，可稍后重试')
+      if (!code.value && !error.value) MessagePlugin.warning(t('shareCode.reviewPending'))
     } else {
       code.value = result.code
     }
-    if (code.value) MessagePlugin.success(`分享码：${code.value}`)
+    if (code.value) MessagePlugin.success(t('shareCode.codeReady', { code: code.value }))
   } catch (err) {
     error.value = err.message
     MessagePlugin.error(err.message)
@@ -111,8 +114,8 @@ async function copyCode() {
   if (!code.value) return
   try {
     await navigator.clipboard.writeText(code.value)
-    MessagePlugin.success('分享码已复制')
-  } catch (e) { MessagePlugin.error('复制失败：' + e.message) }
+    MessagePlugin.success(t('shareCode.copied'))
+  } catch (e) { MessagePlugin.error(t('shareCode.copyFailed') + e.message) }
 }
 
 async function copyLink() {
@@ -120,8 +123,8 @@ async function copyLink() {
   const url = `${location.origin}${location.pathname}#/share?code=${code.value}${isLogo.value ? '&logo=1' : ''}`
   try {
     await navigator.clipboard.writeText(url)
-    MessagePlugin.success('导入链接已复制')
-  } catch (e) { MessagePlugin.error('复制失败：' + e.message) }
+    MessagePlugin.success(t('shareCode.linkCopied'))
+  } catch (e) { MessagePlugin.error(t('shareCode.copyFailed') + e.message) }
 }
 </script>
 
@@ -130,14 +133,12 @@ async function copyLink() {
     <p class="tips">{{ sourceLabel }}</p>
 
     <div class="privacy">
-      <strong class="privacy-title">隐私说明</strong>
-      <p>{{ isLogo
-        ? '生成分享码时，本机开机图片的 1024B 单色位图会被压缩编码后上传至服务器，换取一串数字分享码。'
-        : '生成分享码时，所选信道的频率、亚音、功率等参数会被压缩编码后上传至服务器，换取一串数字分享码。' }}</p>
-      <p>不会上传设备 ID、位置信息、短信、联系人或其他手台数据。分享码不含个人隐私，但任何获得该码的人都能读取并导入这些参数，请勿在公开场合分享。</p>
+      <strong class="privacy-title">{{ $t('shareCode.privacyTitle') }}</strong>
+      <p>{{ isLogo ? $t('shareCode.privacyLogo') : $t('shareCode.privacyChannels') }}</p>
+      <p>{{ $t('shareCode.privacyNote') }}</p>
       <label class="consent">
         <input v-model="privacy" type="checkbox" />
-        <span>我已阅读并同意上述说明</span>
+        <span>{{ $t('shareCode.consent') }}</span>
       </label>
     </div>
 
@@ -147,8 +148,8 @@ async function copyLink() {
         :disabled="!privacy || !sourceCount || publishing || reviewing"
         :loading="publishing || reviewing"
         @click="generate"
-      >{{ reviewing ? '图片审核中…' : (publishing ? '生成中…' : (code ? '重新生成分享码' : '生成分享码')) }}</t-button>
-      <span v-if="reviewing" class="muted">图片已提交安全审核，通过后会自动生成分享码，请稍候。</span>
+      >{{ reviewing ? $t('shareCode.reviewing') : (publishing ? $t('shareCode.generating') : (code ? $t('shareCode.regenerate') : $t('shareCode.generate'))) }}</t-button>
+      <span v-if="reviewing" class="muted">{{ $t('shareCode.reviewNote') }}</span>
     </div>
 
     <p v-if="error" class="share-error">{{ error }}</p>
@@ -156,13 +157,13 @@ async function copyLink() {
     <template v-if="code">
       <button type="button" class="code-box" @click="copyCode">
         <strong class="mono">{{ code }}</strong>
-        <span class="muted">点击复制</span>
+        <span class="muted">{{ $t('shareCode.clickCopy') }}</span>
       </button>
       <div class="row">
-        <t-button size="small" variant="outline" @click="copyCode">复制分享码</t-button>
-        <t-button size="small" variant="text" @click="copyLink">复制导入链接</t-button>
+        <t-button size="small" variant="outline" @click="copyCode">{{ $t('shareCode.copyCode') }}</t-button>
+        <t-button size="small" variant="text" @click="copyLink">{{ $t('shareCode.copyLink') }}</t-button>
       </div>
-      <p class="tips">把这串数字发给好友，对方在「分享码」页输入即可导入；导出链接会带上分享码与类型。</p>
+      <p class="tips">{{ $t('shareCode.shareTip') }}</p>
     </template>
   </div>
 </template>

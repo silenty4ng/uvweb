@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -7,6 +8,7 @@ import LogPanel from '../components/LogPanel.vue'
 import { runOnce } from '../core/transport/index.js'
 import firmware from '../core/firmware.js'
 
+const { t } = useI18n()
 const store = useAppStore()
 const fileInput = ref(null)
 const fileInfo = ref(null)
@@ -34,7 +36,7 @@ async function loadFile(file) {
       blocks: info.blocks,
       payloadSize: info.payloadSize
     }
-    MessagePlugin.success(`固件校验通过：${info.version}`)
+    MessagePlugin.success(t('firmware.verified', { version: info.version }))
   } catch (err) {
     errorText.value = err.message
     MessagePlugin.error(err.message)
@@ -61,10 +63,10 @@ async function run() {
         onProgress: (percent) => store.setProgress(percent),
         onLog: (message, level) => store.log(message, level)
       }),
-      `固件升级 ${parsed.value.version}`,
+      t('ops.firmware', { version: parsed.value.version }),
       { skipHandshake: true }
     )
-    MessagePlugin.success(`固件 ${result.version} 写入完成，请关机后重新开机`)
+    MessagePlugin.success(t('firmware.writeDone', { version: result.version }))
   } catch (err) {
     MessagePlugin.error(err.message)
   }
@@ -74,9 +76,14 @@ function start() {
   if (!canStart.value) return
   const info = fileInfo.value
   const dialog = DialogPlugin.confirm({
-    header: '确认升级固件',
-    body: `将向手台写入 ${info.name}（版本 ${parsed.value.version}，${parsed.value.blocks} 块 / ${(parsed.value.payloadSize / 1024).toFixed(1)} KB）。升级期间不要断电、拔线或关闭页面，否则可能无法开机。完成后请关机再开机。`,
-    confirmBtn: '开始升级',
+    header: t('firmware.confirmTitle'),
+    body: t('firmware.confirmBody', {
+      name: info.name,
+      version: parsed.value.version,
+      blocks: parsed.value.blocks,
+      kb: (parsed.value.payloadSize / 1024).toFixed(1)
+    }),
+    confirmBtn: t('firmware.start'),
     theme: 'danger',
     onConfirm: async () => {
       dialog.hide()
@@ -89,22 +96,22 @@ function start() {
 <template>
   <div class="page-grid cols-2">
     <div class="page-grid">
-      <t-card title="固件升级">
+      <t-card :title="$t('firmware.title')">
         <t-space direction="vertical" size="medium" style="width: 100%">
           <TransportSwitch />
           <div v-if="!serialReady" class="warn-box">
-            固件升级只能通过 USB 串口进行。请切换到「USB 串口」，并用 USB-C 数据线连接手台。
+            {{ $t('firmware.serialOnly') }}
           </div>
           <ol class="steps">
-            <li>关掉手台，按住 PTT 不放，再开机；屏幕不亮、指示灯亮起后松开 PTT，此时手台处于升级模式。</li>
-            <li>用 USB-C 数据线连接电脑，选择固件文件后点击「开始升级」，并在浏览器串口选择器中选择手台端口。</li>
-            <li>进度到 100% 后关掉手台再开机。升级期间不要断电、拔线，也不要关闭页面。</li>
+            <li>{{ $t('firmware.step1') }}</li>
+            <li>{{ $t('firmware.step2') }}</li>
+            <li>{{ $t('firmware.step3') }}</li>
           </ol>
-          <p class="tips">仅支持官方或第三方提供的 UV-K10 Pro .bin 固件；文件自带 CRC 与版本号，页面会先校验再写入。</p>
+          <p class="tips">{{ $t('firmware.tip') }}</p>
         </t-space>
       </t-card>
 
-      <t-card title="固件文件">
+      <t-card :title="$t('firmware.fileTitle')">
         <div
           class="drop-zone"
           :class="{ dragging, disabled: busy }"
@@ -113,24 +120,24 @@ function start() {
           @dragleave="dragging = false"
           @drop.prevent="onDrop"
         >
-          <strong>{{ fileInfo ? fileInfo.name : '点击选择或拖入 .bin 固件文件' }}</strong>
-          <span class="muted">{{ parsed ? '校验通过，可以开始升级' : '文件不会上传，只在本地解析' }}</span>
+          <strong>{{ fileInfo ? fileInfo.name : $t('firmware.dropTitle') }}</strong>
+          <span class="muted">{{ parsed ? $t('firmware.fileSubOk') : $t('firmware.fileSubNone') }}</span>
         </div>
         <input ref="fileInput" type="file" accept=".bin,application/octet-stream" hidden @change="onFile" />
 
         <t-descriptions v-if="fileInfo" class="file-meta" :column="2" bordered style="margin-top: 14px">
-          <t-descriptions-item label="文件大小">{{ (fileInfo.size / 1024).toFixed(1) }} KB</t-descriptions-item>
-          <t-descriptions-item label="固件版本">{{ parsed ? parsed.version : '校验未通过' }}</t-descriptions-item>
-          <t-descriptions-item label="写入数据">{{ parsed ? `${(parsed.payloadSize / 1024).toFixed(1)} KB` : '-' }}</t-descriptions-item>
-          <t-descriptions-item label="分块">{{ parsed ? `${parsed.blocks} × 256 B` : '-' }}</t-descriptions-item>
-          <t-descriptions-item label="状态" :span="2">{{ parsed ? '可写入' : '不可写入' }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('firmware.fileSize')">{{ (fileInfo.size / 1024).toFixed(1) }} KB</t-descriptions-item>
+          <t-descriptions-item :label="$t('firmware.fwVersion')">{{ parsed ? parsed.version : $t('firmware.statusInvalid') }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('firmware.writeData')">{{ parsed ? `${(parsed.payloadSize / 1024).toFixed(1)} KB` : '-' }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('firmware.chunks')">{{ parsed ? `${parsed.blocks} × 256 B` : '-' }}</t-descriptions-item>
+          <t-descriptions-item :label="$t('firmware.fileStatus')" :span="2">{{ parsed ? $t('firmware.statusOk') : $t('firmware.statusNone') }}</t-descriptions-item>
         </t-descriptions>
 
         <p v-if="errorText" class="err-text">{{ errorText }}</p>
         <t-progress v-if="busy" :percentage="store.operation.progress" style="margin-top: 14px" />
         <div class="row" style="margin-top: 14px">
-          <t-button theme="danger" :disabled="!canStart" :loading="busy" @click="start">开始升级</t-button>
-          <t-button variant="outline" :disabled="busy" @click="fileInput.click()">选择固件</t-button>
+          <t-button theme="danger" :disabled="!canStart" :loading="busy" @click="start">{{ $t('firmware.start') }}</t-button>
+          <t-button variant="outline" :disabled="busy" @click="fileInput.click()">{{ $t('firmware.pick') }}</t-button>
         </div>
       </t-card>
     </div>

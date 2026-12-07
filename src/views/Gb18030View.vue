@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -7,6 +8,8 @@ import LogPanel from '../components/LogPanel.vue'
 import { runOnce } from '../core/transport/index.js'
 import firmware from '../core/firmware.js'
 import font from '../core/font.js'
+
+const { t } = useI18n()
 
 const RELEASE_URL = 'https://github.com/silenty4ng/uv-k10pro-gb18030-firmware/releases/tag/v8.01.49'
 // 内置文件位于 public/builtin，构建时原样复制；升级发布版本时替换这两个文件即可
@@ -44,6 +47,18 @@ const fontSource = ref('')
 const canFlash = computed(() => !!fwParsed.value && !busy.value && serialReady.value)
 const canWriteFont = computed(() => !!fontParsed.value && !busy.value)
 
+const fwSubText = computed(() => {
+  if (fwLoading.value) return t('gb18030.subLoading')
+  if (fwParsed.value) return t(fwSource.value === 'builtin' ? 'gb18030.subFwBuiltin' : 'gb18030.subFwLocal')
+  return t('gb18030.subNone')
+})
+
+const fontSubText = computed(() => {
+  if (fontLoading.value) return t('gb18030.subLoading')
+  if (fontParsed.value) return t(fontSource.value === 'builtin' ? 'gb18030.subFontBuiltin' : 'gb18030.subFontLocal')
+  return t('gb18030.subFontNeed')
+})
+
 const hex = (value) => '0x' + value.toString(16).toUpperCase().padStart(6, '0')
 
 async function fetchBuiltin(name) {
@@ -72,7 +87,7 @@ async function useBuiltinFirmware() {
     fwParsed.value = null
     fwFile.value = null
     fwSource.value = ''
-    fwError.value = `内置固件载入失败：${err.message}，请改为选择本地文件`
+    fwError.value = t('gb18030.builtInLoadFailed', { msg: err.message })
   } finally {
     fwLoading.value = false
   }
@@ -91,7 +106,7 @@ async function useBuiltinFont() {
     fontParsed.value = null
     fontFile.value = null
     fontSource.value = ''
-    fontError.value = `内置字库载入失败：${err.message}，请改为选择本地文件`
+    fontError.value = t('gb18030.builtInFontLoadFailed', { msg: err.message })
   } finally {
     fontLoading.value = false
   }
@@ -119,7 +134,7 @@ async function loadFirmware(file) {
       blocks: info.blocks,
       payloadSize: info.payloadSize
     }
-    MessagePlugin.success(`固件校验通过：${info.version}`)
+    MessagePlugin.success(t('gb18030.fwVerified', { version: info.version }))
   } catch (err) {
     fwError.value = err.message
     MessagePlugin.error(err.message)
@@ -137,7 +152,7 @@ async function loadFont(file) {
     fontParsed.value = info
     fontSource.value = 'local'
     fontFile.value = { name: file.name, size: info.fileSize }
-    MessagePlugin.success(`字库校验通过：${info.glyphs} 字形`)
+    MessagePlugin.success(t('gb18030.fontVerified', { glyphs: info.glyphs.toLocaleString() }))
   } catch (err) {
     fontError.value = err.message
     MessagePlugin.error(err.message)
@@ -177,10 +192,10 @@ async function runFirmware() {
         onProgress: (percent) => store.setProgress(percent),
         onLog: (message, level) => store.log(message, level)
       }),
-      `中文增强固件 ${fwParsed.value.version}`,
+      t('gb18030.opFw', { version: fwParsed.value.version }),
       { skipHandshake: true }
     )
-    MessagePlugin.success(`固件 ${result.version} 写入完成，请关机后开机，再写入中文增强字库`)
+    MessagePlugin.success(t('gb18030.fwDone', { version: result.version }))
   } catch (err) {
     MessagePlugin.error(err.message)
   } finally {
@@ -196,9 +211,9 @@ async function runFont() {
       (transport) => font.writeFont(transport, fontParsed.value, {
         onLog: (message, level) => store.log(message, level)
       }),
-      `中文增强字库 ${fontParsed.value.glyphs} 字形`
+      t('gb18030.opFont', { glyphs: fontParsed.value.glyphs.toLocaleString() })
     )
-    MessagePlugin.success(`字库写入完成（${(result.fileSize / 1024).toFixed(1)} KB），请关机后重新开机`)
+    MessagePlugin.success(t('gb18030.fontDone', { kb: (result.fileSize / 1024).toFixed(1) }))
   } catch (err) {
     MessagePlugin.error(err.message)
   } finally {
@@ -210,9 +225,14 @@ function startFirmware() {
   if (!canFlash.value) return
   const info = fwFile.value
   const dialog = DialogPlugin.confirm({
-    header: '确认刷入中文增强固件',
-    body: `将向手台写入 ${info.name}（版本 ${fwParsed.value.version}，${fwParsed.value.blocks} 块 / ${(fwParsed.value.payloadSize / 1024).toFixed(1)} KB）。请确认手台已进入升级模式。刷写期间不要断电、拔线或关闭页面，否则可能无法开机。完成后请关机再开机，然后写入中文字库。`,
-    confirmBtn: '开始刷入',
+    header: t('gb18030.fwConfirmTitle'),
+    body: t('gb18030.fwConfirmBody', {
+      name: info.name,
+      version: fwParsed.value.version,
+      blocks: fwParsed.value.blocks,
+      kb: (fwParsed.value.payloadSize / 1024).toFixed(1)
+    }),
+    confirmBtn: t('gb18030.startConfirmFw'),
     theme: 'danger',
     onConfirm: async () => {
       dialog.hide()
@@ -224,11 +244,17 @@ function startFirmware() {
 function startFont() {
   if (!canWriteFont.value) return
   const info = fontParsed.value
-  const estimate = bleFont.value ? '蓝牙写入约需 30–40 分钟' : '约需 5–10 分钟'
+  const estimate = t(bleFont.value ? 'gb18030.estimateBle' : 'gb18030.estimateUsb')
   const dialog = DialogPlugin.confirm({
-    header: '确认写入中文增强字库',
-    body: `将向手台写入 ${fontFile.value.name}（${info.glyphs} 字形 / ${(info.fileSize / 1024).toFixed(1)} KB），覆盖 ${hex(info.addr)}–${hex(info.end)} 区域，${estimate}。请确认手台已刷入中文增强固件并正常开机。写入期间不要断电、拔线或关闭页面。`,
-    confirmBtn: '开始写入',
+    header: t('gb18030.fontConfirmTitle'),
+    body: t('gb18030.fontConfirmBody', {
+      name: fontFile.value.name,
+      glyphs: info.glyphs.toLocaleString(),
+      kb: (info.fileSize / 1024).toFixed(1),
+      range: `${hex(info.addr)}–${hex(info.end)}`,
+      estimate
+    }),
+    confirmBtn: t('gb18030.startConfirmFont'),
     theme: 'danger',
     onConfirm: async () => {
       dialog.hide()
@@ -241,41 +267,45 @@ function startFont() {
 <template>
   <div class="page-grid cols-2">
     <div class="page-grid">
-      <t-card title="使用顺序">
+      <t-card :title="$t('gb18030.orderTitle')">
         <t-space direction="vertical" size="medium" style="width: 100%">
           <div class="order">
             <div class="order-step">
               <span class="order-no">1</span>
               <div>
-                <strong>刷入中文增强固件</strong>
-                <p>手台关机后按住 PTT 再开机进入升级模式，刷入 <code>K10PRO_CHI_v8.01.49_gb18030.bin</code>。</p>
+                <strong>{{ $t('gb18030.step1Title') }}</strong>
+                <i18n-t keypath="gb18030.step1Desc" tag="p">
+                  <template #code><code>K10PRO_CHI_v8.01.49_gb18030.bin</code></template>
+                </i18n-t>
               </div>
             </div>
             <div class="order-step">
               <span class="order-no">2</span>
               <div>
-                <strong>写入中文增强字库</strong>
-                <p>手台正常开机后连接电脑，写入 <code>gb18030_l1_font_k10.bin</code>；完成后关机再开机。</p>
+                <strong>{{ $t('gb18030.step2Title') }}</strong>
+                <i18n-t keypath="gb18030.step2Desc" tag="p">
+                  <template #code><code>gb18030_l1_font_k10.bin</code></template>
+                </i18n-t>
               </div>
             </div>
           </div>
           <TransportSwitch />
           <p class="tips">
-            两个步骤缺一不可：中文增强固件负责解码 GB18030 字库，字库文件负责提供 29,259 个中文字形。
-            固件与字库已内置在本页面，无需另行下载；详细说明见
+            {{ $t('gb18030.tips1') }}
+            {{ $t('gb18030.tips2') }}
             <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">GitHub Release v8.01.49</a>。
           </p>
         </t-space>
       </t-card>
 
-      <t-card title="第 1 步 · 中文增强固件">
+      <t-card :title="$t('gb18030.fwTitle')">
         <t-space direction="vertical" size="medium" style="width: 100%">
           <div class="row">
-            <t-tag v-if="fwLoading" variant="light">正在载入内置固件</t-tag>
-            <t-tag v-else-if="fwSource === 'builtin'" theme="success" variant="light">已内置</t-tag>
-            <t-tag v-else-if="fwSource === 'local'" theme="primary" variant="light">本地文件</t-tag>
+            <t-tag v-if="fwLoading" variant="light">{{ $t('gb18030.loadingBuiltIn') }}</t-tag>
+            <t-tag v-else-if="fwSource === 'builtin'" theme="success" variant="light">{{ $t('gb18030.tagBuiltin') }}</t-tag>
+            <t-tag v-else-if="fwSource === 'local'" theme="primary" variant="light">{{ $t('gb18030.localFile') }}</t-tag>
             <span class="muted">Release v8.01.49</span>
-            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">来源</a>
+            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">{{ $t('gb18030.source') }}</a>
           </div>
           <div
             class="drop-zone"
@@ -285,48 +315,46 @@ function startFont() {
             @dragleave="fwDragging = false"
             @drop.prevent="onFirmwareDrop"
           >
-            <strong>{{ fwLoading ? '正在载入内置固件…' : fwFile ? fwFile.name : '点击选择或拖入固件 .bin' }}</strong>
-            <span class="muted">
-              {{ fwLoading ? '从站点读取内置文件，不会上传' : fwParsed ? (fwSource === 'builtin' ? '内置文件已校验，可直接刷入；点击可改用本地文件' : '本地文件已校验，可以刷入') : '文件不会上传，只在本地解析' }}
-            </span>
+            <strong>{{ fwLoading ? $t('gb18030.loadingBuiltIn') : fwFile ? fwFile.name : $t('gb18030.dropFw') }}</strong>
+            <span class="muted">{{ fwSubText }}</span>
           </div>
           <input ref="fwInput" type="file" accept=".bin,application/octet-stream" hidden @change="onFirmwareFile" />
 
           <t-descriptions v-if="fwFile" class="file-meta" :column="2" bordered>
-            <t-descriptions-item label="固件版本">{{ fwParsed ? fwParsed.version : '校验未通过' }}</t-descriptions-item>
-            <t-descriptions-item label="文件大小">{{ (fwFile.size / 1024).toFixed(1) }} KB</t-descriptions-item>
-            <t-descriptions-item label="写入数据">{{ fwParsed ? `${(fwParsed.payloadSize / 1024).toFixed(1)} KB` : '-' }}</t-descriptions-item>
-            <t-descriptions-item label="分块">{{ fwParsed ? `${fwParsed.blocks} × 256 B` : '-' }}</t-descriptions-item>
-            <t-descriptions-item label="识别结果" :span="2">
+            <t-descriptions-item :label="$t('gb18030.fwVersion')">{{ fwParsed ? fwParsed.version : $t('gb18030.statusInvalid') }}</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.fileSize')">{{ (fwFile.size / 1024).toFixed(1) }} KB</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.writeData')">{{ fwParsed ? `${(fwParsed.payloadSize / 1024).toFixed(1)} KB` : '-' }}</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.chunks')">{{ fwParsed ? `${fwParsed.blocks} × 256 B` : '-' }}</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.identify')" :span="2">
               <template v-if="fwParsed">
-                <t-tag v-if="fwIdentified" theme="success" variant="light">已识别为 v8.01.49 中文增强固件</t-tag>
-                <t-tag v-else theme="warning" variant="light">通用固件（仍可刷写，但字库需要中文增强固件才能显示）</t-tag>
+                <t-tag v-if="fwIdentified" theme="success" variant="light">{{ $t('gb18030.statusFwOk') }}</t-tag>
+                <t-tag v-else theme="warning" variant="light">{{ $t('gb18030.statusGeneric') }}</t-tag>
               </template>
-              <template v-else>不可刷写</template>
+              <template v-else>{{ $t('gb18030.statusNone') }}</template>
             </t-descriptions-item>
           </t-descriptions>
 
           <p v-if="fwError" class="err-text">{{ fwError }}</p>
           <div v-if="!serialReady" class="warn-box">
-            固件刷写只能通过 USB 串口：请切换到「USB 串口」，并用 USB-C 数据线连接手台。
+            {{ $t('gb18030.serialOnly') }}
           </div>
           <t-progress v-if="running === 'firmware'" :percentage="store.operation.progress" />
           <div class="row">
-            <t-button theme="danger" :disabled="!canFlash" :loading="running === 'firmware'" @click="startFirmware">开始刷入固件</t-button>
-            <t-button variant="outline" :disabled="busy || fwLoading" @click="fwInput.click()">选择本地固件</t-button>
-            <t-button v-if="fwSource === 'local'" variant="text" :disabled="busy || fwLoading" @click="useBuiltinFirmware">恢复内置</t-button>
+            <t-button theme="danger" :disabled="!canFlash" :loading="running === 'firmware'" @click="startFirmware">{{ $t('gb18030.startFw') }}</t-button>
+            <t-button variant="outline" :disabled="busy || fwLoading" @click="fwInput.click()">{{ $t('gb18030.pickLocal') }}</t-button>
+            <t-button v-if="fwSource === 'local'" variant="text" :disabled="busy || fwLoading" @click="useBuiltinFirmware">{{ $t('gb18030.restoreBuiltIn') }}</t-button>
           </div>
         </t-space>
       </t-card>
 
-      <t-card title="第 2 步 · 中文增强字库">
+      <t-card :title="$t('gb18030.fontTitle')">
         <t-space direction="vertical" size="medium" style="width: 100%">
           <div class="row">
-            <t-tag v-if="fontLoading" variant="light">正在载入内置字库</t-tag>
-            <t-tag v-else-if="fontSource === 'builtin'" theme="success" variant="light">已内置</t-tag>
-            <t-tag v-else-if="fontSource === 'local'" theme="primary" variant="light">本地文件</t-tag>
+            <t-tag v-if="fontLoading" variant="light">{{ $t('gb18030.loadingBuiltInFont') }}</t-tag>
+            <t-tag v-else-if="fontSource === 'builtin'" theme="success" variant="light">{{ $t('gb18030.tagBuiltin') }}</t-tag>
+            <t-tag v-else-if="fontSource === 'local'" theme="primary" variant="light">{{ $t('gb18030.localFile') }}</t-tag>
             <span class="muted">Release v8.01.49</span>
-            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">来源</a>
+            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">{{ $t('gb18030.source') }}</a>
           </div>
           <div
             class="drop-zone"
@@ -336,40 +364,37 @@ function startFont() {
             @dragleave="fontDragging = false"
             @drop.prevent="onFontDrop"
           >
-            <strong>{{ fontLoading ? '正在载入内置字库…' : fontFile ? fontFile.name : '点击选择或拖入字库 .bin' }}</strong>
-            <span class="muted">
-              {{ fontLoading ? '从站点读取内置文件，不会上传' : fontParsed ? (fontSource === 'builtin' ? '内置字库已校验，可直接写入；点击可改用本地文件' : '本地文件已校验，可以写入') : '必须是 gb18030_l1_font_k10.bin（K10 列页布局）' }}
-            </span>
+            <strong>{{ fontLoading ? $t('gb18030.loadingBuiltInFont') : fontFile ? fontFile.name : $t('gb18030.dropFont') }}</strong>
+            <span class="muted">{{ fontSubText }}</span>
           </div>
           <input ref="fontInput" type="file" accept=".bin,application/octet-stream" hidden @change="onFontFile" />
 
           <t-descriptions v-if="fontFile" class="file-meta" :column="2" bordered>
-            <t-descriptions-item label="字库格式">{{ fontParsed ? `v${fontParsed.version} · 16×16` : '校验未通过' }}</t-descriptions-item>
-            <t-descriptions-item label="字形数">{{ fontParsed ? fontParsed.glyphs.toLocaleString('zh-CN') : '-' }}</t-descriptions-item>
-            <t-descriptions-item label="文件大小">{{ (fontFile.size / 1024).toFixed(1) }} KB</t-descriptions-item>
-            <t-descriptions-item label="分块">{{ fontParsed ? `${fontParsed.blocks} × 128 B` : '-' }}</t-descriptions-item>
-            <t-descriptions-item label="写入范围" :span="2">
+            <t-descriptions-item :label="$t('gb18030.fontFormat')">{{ fontParsed ? `v${fontParsed.version} · 16×16` : $t('gb18030.statusInvalid') }}</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.glyphCount')">{{ fontParsed ? fontParsed.glyphs.toLocaleString('zh-CN') : '-' }}</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.fileSize')">{{ (fontFile.size / 1024).toFixed(1) }} KB</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.chunks')">{{ fontParsed ? `${fontParsed.blocks} × 128 B` : '-' }}</t-descriptions-item>
+            <t-descriptions-item :label="$t('gb18030.writeRange')" :span="2">
               {{ fontParsed ? `${hex(fontParsed.addr)} – ${hex(fontParsed.end)}` : '-' }}
             </t-descriptions-item>
-            <t-descriptions-item label="状态" :span="2">
-              <t-tag v-if="fontParsed" theme="success" variant="light">K10 列页布局，可写入</t-tag>
-              <template v-else>不可写入</template>
+            <t-descriptions-item :label="$t('gb18030.fontStatus')" :span="2">
+              <t-tag v-if="fontParsed" theme="success" variant="light">{{ $t('gb18030.statusFontOk') }}</t-tag>
+              <template v-else>{{ $t('gb18030.statusFontBad') }}</template>
             </t-descriptions-item>
           </t-descriptions>
 
           <p v-if="fontError" class="err-text">{{ fontError }}</p>
           <div v-if="bleFont" class="warn-box">
-            当前为蓝牙模式：字库约 762 KB，写入可能需要 30 分钟以上。为保证稳定，建议改用 USB 串口。
+            {{ $t('gb18030.bleFontWarn') }}
           </div>
           <div class="warn-box">
-            字库会覆盖 {{ hex(font.FONT_ADDR) }} 起的资源区（结束地址必须低于 {{ hex(font.FONT_LIMIT) }}）。
-            写入耗时较长，请保持供电与连接稳定；若中途失败，重新写入即可，不要反复开关机。
+            {{ $t('gb18030.fontRangeWarn', { start: hex(font.FONT_ADDR), limit: hex(font.FONT_LIMIT) }) }}
           </div>
           <t-progress v-if="running === 'font'" :percentage="store.operation.progress" />
           <div class="row">
-            <t-button theme="primary" :disabled="!canWriteFont" :loading="running === 'font'" @click="startFont">写入字库</t-button>
-            <t-button variant="outline" :disabled="busy || fontLoading" @click="fontInput.click()">选择本地字库</t-button>
-            <t-button v-if="fontSource === 'local'" variant="text" :disabled="busy || fontLoading" @click="useBuiltinFont">恢复内置</t-button>
+            <t-button theme="primary" :disabled="!canWriteFont" :loading="running === 'font'" @click="startFont">{{ $t('gb18030.startFont') }}</t-button>
+            <t-button variant="outline" :disabled="busy || fontLoading" @click="fontInput.click()">{{ $t('gb18030.pickFont') }}</t-button>
+            <t-button v-if="fontSource === 'local'" variant="text" :disabled="busy || fontLoading" @click="useBuiltinFont">{{ $t('gb18030.restoreBuiltIn') }}</t-button>
           </div>
         </t-space>
       </t-card>
