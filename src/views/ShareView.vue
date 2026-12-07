@@ -219,7 +219,7 @@ watch(
 
     <t-card v-if="!isLogo" :title="`信道预览（${count}）`">
       <div v-if="!preview.length" class="muted">读取分享码后在这里预览。</div>
-      <table v-else class="grid">
+      <div v-else class="table-wrap"><table class="grid">
         <thead><tr><th>序号</th><th>名称</th><th>收发频率</th><th>功率</th></tr></thead>
         <tbody>
           <tr v-for="ch in preview.slice(0, 50)" :key="ch.index">
@@ -229,7 +229,7 @@ watch(
             <td>{{ ch.powerLabel || ch.power || '-' }}</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
       <p v-if="preview.length > 50" class="tips">仅显示前 50 条，保存时会导入全部 {{ preview.length }} 条。</p>
     </t-card>
   </div>

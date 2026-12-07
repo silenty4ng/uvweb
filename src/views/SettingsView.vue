@@ -247,7 +247,7 @@ async function writeLogoData() {
   <div class="page-grid">
     <t-card title="设置同步">
       <template #actions><TransportSwitch /></template>
-      <t-space wrap>
+      <t-space break-line>
         <t-button theme="primary" :loading="loading" @click="read">读取设备</t-button>
         <t-button class="btn-ink" theme="default" :loading="loading" @click="write">写入设备</t-button>
         <span class="muted">{{ loaded ? '已读取，可编辑后写入' : '尚未读取设置' }}</span>

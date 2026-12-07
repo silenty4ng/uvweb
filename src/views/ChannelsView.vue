@@ -224,7 +224,7 @@ function clearAll() {
           <TransportSwitch />
         </div>
       </template>
-      <t-space wrap>
+      <t-space break-line>
         <t-button theme="primary" :loading="loading" @click="read">读取设备</t-button>
         <t-button class="btn-ink" theme="default" :loading="loading" @click="write">写入设备</t-button>
         <t-button variant="outline" @click="router.push('/channels/batch')">批量编辑</t-button>
@@ -250,6 +250,7 @@ function clearAll() {
         <t-button size="small" variant="outline" :disabled="page >= pageCount" @click="page++">下一页</t-button>
         <span class="muted">显示 {{ (page - 1) * pageSize + 1 }}–{{ Math.min(page * pageSize, slots.length) }}</span>
       </div>
+      <div class="table-wrap">
       <table class="grid">
         <thead><tr><th class="drag-col"></th><th>序号</th><th>名称</th><th>接收</th><th>发射</th><th>功率</th><th>亚音</th><th>操作</th></tr></thead>
         <tbody>
@@ -292,6 +293,7 @@ function clearAll() {
           </tr>
         </tbody>
       </table>
+      </div>
     </t-card>
   </div>
 </template>

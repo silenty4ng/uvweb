@@ -86,7 +86,7 @@ function save() {
         </div>
       </template>
       <template #actions><TransportSwitch /></template>
-      <t-space wrap>
+      <t-space break-line>
         <t-button theme="primary" :loading="loading" @click="read">读取设备</t-button>
         <t-button class="btn-ink" theme="default" :loading="loading" @click="write">写入设备</t-button>
       </t-space>
@@ -95,7 +95,7 @@ function save() {
 
     <t-card title="VFO 槽位">
       <div v-if="!items.length" class="muted">尚未读取 VFO，请先点击“读取设备”。</div>
-      <table v-else class="grid">
+      <div v-else class="table-wrap"><table class="grid">
         <thead><tr><th>槽位</th><th>频段</th><th>接收</th><th>发射</th><th>功率</th><th>扫描范围</th><th></th></tr></thead>
         <tbody>
           <tr v-for="(item, index) in items" :key="index">
@@ -108,7 +108,7 @@ function save() {
             <td><t-button size="small" variant="text" theme="primary" @click="edit(index)">编辑</t-button></td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </t-card>
 
     <t-dialog

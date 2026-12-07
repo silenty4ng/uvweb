@@ -1,11 +1,12 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import OperationStatusBar from './components/OperationStatusBar.vue'
 import ProgressOverlay from './components/ProgressOverlay.vue'
 
 const route = useRoute()
 const router = useRouter()
+const asideOpen = ref(false)
 
 const groups = [
   {
@@ -61,6 +62,9 @@ function navigate(value) { router.push(value) }
     </t-aside>
     <t-layout class="app-main">
       <t-header class="app-header">
+        <t-button class="nav-toggle" size="small" variant="text" theme="default" @click="asideOpen = true">
+          <span class="nav-icon"></span>
+        </t-button>
         <span class="page-title"><template v-if="route.meta.parentPath"><a class="crumb-link" @click="router.push(route.meta.parentPath)">{{ route.meta.parentLabel }}</a><span class="crumb-sep">/</span></template>{{ route.meta.title || '设备与备份' }}</span>
       </t-header>
       <t-content class="app-content">
@@ -70,4 +74,23 @@ function navigate(value) { router.push(value) }
     </t-layout>
     <ProgressOverlay />
   </t-layout>
+
+  <t-drawer
+    v-model:visible="asideOpen"
+    :closeOnOverlayClick="true"
+    :closeOnEscKeydown="true"
+    placement="left"
+    size="280px"
+    header="导航"
+    :footer="false"
+    @close="asideOpen = false"
+  >
+    <t-menu :value="current" width="100%" theme="light" @change="navigate">
+      <t-menu-group v-for="group in groups" :key="group.title" :title="group.title">
+        <t-menu-item v-for="item in group.items" :key="item.path" :value="item.path">
+          {{ item.label }}
+        </t-menu-item>
+      </t-menu-group>
+    </t-menu>
+  </t-drawer>
 </template>

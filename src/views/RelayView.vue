@@ -237,7 +237,7 @@ function importSelected() {
       </template>
       <div v-if="!relays.length" class="muted">选择省市后点击“查询模拟中继”。</div>
       <div v-else-if="!filtered.length" class="muted">没有匹配“{{ keyword }}”的中继，换个关键词试试。</div>
-      <table v-else class="grid">
+      <div v-else class="table-wrap"><table class="grid">
         <thead><tr><th></th><th>名称</th><th>接收</th><th>发射</th><th>亚音</th><th>备注</th></tr></thead>
         <tbody>
           <tr v-for="item in filtered" :key="item.id" :class="{ picked: selected.has(item.id) }" @click="toggle(item.id)">
@@ -246,12 +246,13 @@ function importSelected() {
             <td class="mono">{{ item.css || '-' }}</td><td class="muted">{{ item.remark }}</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </t-card>
   </div>
 </template>
 
 <style scoped>
+.table-wrap { margin-bottom: 0; }
 .grid td:first-child { width: 44px; text-align: center; }
 .grid tbody tr { cursor: pointer; }
 .grid tbody tr.picked td { background: var(--uv-brand-soft); }

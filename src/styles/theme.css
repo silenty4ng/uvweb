@@ -150,6 +150,34 @@ a { color: inherit; }
   border-bottom: 1px solid var(--uv-line);
 }
 
+.nav-toggle {
+  display: none;
+  margin-right: 4px;
+  border-radius: 6px !important;
+}
+.nav-toggle .t-button__text { display: flex; align-items: center; }
+.nav-icon {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--uv-text-2);
+  border-radius: 2px;
+  position: relative;
+}
+.nav-icon::before,
+.nav-icon::after {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--uv-text-2);
+  border-radius: 2px;
+  position: absolute;
+  left: 0;
+}
+.nav-icon::before { top: -5px; }
+.nav-icon::after { top: 5px; }
+
 .page-title {
   display: flex;
   align-items: center;
@@ -222,6 +250,7 @@ a { color: inherit; }
 
 .page-grid { display: grid; gap: 18px; }
 .page-grid.cols-2 { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); align-items: start; }
+.table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
 .muted { color: var(--uv-muted); font-size: 12.5px; }
@@ -379,7 +408,12 @@ input.short,
 .t-button {
   border-radius: var(--uv-radius);
   font-weight: 500;
+  min-height: 34px;
 }
+/* 换行型按钮组必须块级化，否则 inline-flex 由内容撑开宽度，wrap 永不生效 */
+.t-space--break-line { display: flex; }
+.t-button--size-small { min-height: 30px; }
+.t-button--size-large { min-height: 40px; }
 
 /* Dark "commit" action: read = primary, write = ink */
 .btn-ink.t-button {
@@ -495,15 +529,89 @@ input.short,
 
 /* ---------- Responsive ---------- */
 
+/* 平板：侧边栏收窄，两栏变单栏 */
 @media (max-width: 1180px) {
   .app-aside { width: 216px; flex-basis: 216px; }
   .app-content { padding: 22px 20px 36px; }
   .page-grid.cols-2 { grid-template-columns: 1fr; }
 }
 
+/* 窄屏：侧边栏进一步收窄，表单单列 */
 @media (max-width: 900px) {
   .app-aside { width: 188px; flex-basis: 188px; }
   .app-header { padding: 0 18px; }
   .form-grid { grid-template-columns: 1fr; }
   .wide { grid-column: auto; }
+}
+
+/* 手机：侧边栏变为抽屉，顶部显示汉堡菜单 */
+@media (max-width: 640px) {
+  .app-aside {
+    display: none;
+    width: 280px;
+    flex-basis: 280px;
+  }
+  .nav-toggle { display: inline-flex; }
+  .app-header { padding: 0 12px; }
+  .page-title { font-size: 15px; }
+  .app-content { padding: 16px 12px 28px; }
+  .page-grid { gap: 12px; }
+}
+
+/* 手机：表单、卡片、列表 */
+@media (max-width: 640px) {
+  /* 卡片头允许换行：标题独占一行，操作区（如 TransportSwitch）换到下一行，
+     避免标题被挤压成“收音机频道”一字一行 */
+  .t-card__header { flex-wrap: wrap; row-gap: 10px; }
+  .t-card__header-wrapper { flex: 1 1 100%; min-width: 0; }
+  .t-card__actions { flex: 1 1 100%; }
+
+  .form-grid { gap: 12px 14px; }
+  .field-label { font-size: 12px; }
+  .input { height: 40px; font-size: 14px; }
+  input.short, .input.short { width: 100%; }
+  .t-card__header { padding: 14px 16px !important; }
+  .t-card__body { padding: 14px 16px !important; }
+  .t-card__title { font-size: 14px; }
+  .operation-bar { padding: 8px 12px; font-size: 12.5px; }
+  .brand { padding: 16px 16px 14px; }
+  .brand-mark { width: 32px; height: 32px; font-size: 12px; }
+  .brand strong { font-size: 14px; }
+  .brand small { font-size: 10px; }
+  .aside-foot { padding: 12px 16px 16px; }
+  .app-aside .t-menu-group__title { padding: 14px 10px 4px; }
+  .app-aside .t-menu__item { height: 42px; font-size: 14px; }
+}
+
+/* 手机：表格横向滚动，避免挤压换行 */
+@media (max-width: 640px) {
+  .grid { min-width: 680px; width: 100%; font-size: 12.5px; }
+  .grid th, .grid td { padding: 8px 8px; white-space: nowrap; }
+  .grid th { font-size: 10px; }
+  .grid td .t-space { gap: 2px; }
+  .grid td .t-button { font-size: 12px; }
+  .pager { flex-wrap: wrap; }
+}
+
+/* 手机：芯片 / 卡片式列表 */
+@media (max-width: 640px) {
+  .chips { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+  .slot { padding: 9px 10px; }
+  .slot strong { font-size: 14px; }
+  .batch-row { grid-template-columns: 1fr !important; gap: 8px; }
+  .batch-head { font-size: 13px; }
+  .tone-controls { flex-wrap: wrap; }
+  .tone-controls .input { min-width: 100%; }
+  .scan-row, .scan-head { grid-template-columns: 1fr 1fr !important; }
+  .scan-members { grid-column: 1 / -1; }
+  .sms-row { grid-template-columns: 1fr !important; }
+  .band-grid { grid-template-columns: 1fr !important; }
+  .loc-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status-lines p { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .status-lines span { width: auto; color: var(--uv-faint); }
+}
+
+/* 手机：抽屉内菜单样式 */
+@media (max-width: 640px) {
+  .t-drawer__body { padding: 0 !important; }
 }
