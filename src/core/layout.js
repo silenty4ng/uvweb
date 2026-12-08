@@ -12,7 +12,7 @@
  * 字段偏移同时与 APK assets/K8.json 的 addr/offset 一致。
  */
 import P from './protocol.js'
-import GB from './gbk.js'
+import GB from './gb18030.js'
 
 const module = { exports: {} }
 const exports = module.exports
@@ -730,7 +730,7 @@ function writeAscii(out, offset, len, value) {
 }
 
 function decodeText(bytes, offset, len) {
-  // 手台/CPS 的中文名称按 GBK 存储（APK 用 fast_gbk 解码），小程序无 GBK TextDecoder，用内置码表
+  // 手台/CPS 的中文名称用内置 GB18030-2022 L1 码表编解码
   return GB.decodeBytes(bytes, offset, len)
 }
 
@@ -962,7 +962,7 @@ function encodeScan(list, original) {
  *   0   u32  idx        顺序号，>= 64 表示该槽位未使用（CPS 读到即 break）
  *   4   u8   resv1[4]
  *   8   u8   resv2[16]
- *   24  u8   content[48]  文本，APK 用 k8Gb2312NameRead/Write（GBK）
+ *   24  u8   content[48]  文本，APK 用 k8Gb2312NameRead/Write，本项目按 GB18030 处理
  *   72  u8   resv3[184]
  * 依据：_k7decomp/UV-K10 Pro.decompiled.cs:32724-32740（结构体）
  *       :1684-1705（ConvertCpsAprsPreDefineMSMParam，地址 188416、PreDefineMSM_MAX=64）

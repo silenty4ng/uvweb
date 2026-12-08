@@ -29,7 +29,7 @@ const filtered = computed(() => {
 const filteredSelected = computed(() => filtered.value.filter((item) => selected.value.has(item.id)).length)
 const allSelected = computed(() => filtered.value.length > 0 && filteredSelected.value === filtered.value.length)
 
-/** 信道名称字段只有 16 字节（GBK 汉字占 2 字节），超长会在写入时被截断 */
+/** 信道名称字段只有 16 字节（非 ASCII 字符按 2 字节估算），超长会在写入时被截断 */
 function safeName(name) {
   let out = ''
   let bytes = 0
