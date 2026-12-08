@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MoonIcon, SunnyIcon } from 'tdesign-icons-vue-next'
 import OperationStatusBar from './components/OperationStatusBar.vue'
 import ProgressOverlay from './components/ProgressOverlay.vue'
 import { useThemeStore } from './stores/theme'

@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import channelShare from '../core/channel-share.js'
 import logoShare from '../core/logo-share.js'
 import * as session from '../core/session.js'

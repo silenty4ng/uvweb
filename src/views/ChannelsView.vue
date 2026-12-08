@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import ShareCodePanel from '../components/ShareCodePanel.vue'

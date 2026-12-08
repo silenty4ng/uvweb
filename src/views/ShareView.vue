@@ -2,7 +2,6 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import K8 from '../core/layout.js'
 import shareCodec from '../core/channel-share.js'
 import logoShare from '../core/logo-share.js'

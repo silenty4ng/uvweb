@@ -1,7 +1,6 @@
 <script setup>
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import advanced from '../core/advanced.js'
 

@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import LogPanel from '../components/LogPanel.vue'

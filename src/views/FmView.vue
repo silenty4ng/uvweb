@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import { runOnce } from '../core/transport/index.js'

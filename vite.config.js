@@ -2,6 +2,9 @@ import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { TDesignResolver } from '@tdesign-vue-next/auto-import-resolver'
 
 const CLARITY_PROJECT_ID_PATTERN = /^[a-z0-9]{6,32}$/
 
@@ -46,14 +49,42 @@ function gitHash() {
   }
 }
 
+function manualChunks(id) {
+  if (!id.includes('node_modules')) return
+  const path = id.replace(/\\/g, '/')
+  if (path.includes('/tdesign-icons-vue-next/')) return 'vendor-tdesign-icons'
+  if (path.includes('/tdesign-vue-next/')) return 'vendor-tdesign'
+  if (path.includes('/vue-i18n/')) return 'vendor-i18n'
+  if (path.includes('/vue-router/')) return 'vendor-router'
+  if (path.includes('/pinia/')) return 'vendor-pinia'
+  if (path.includes('/@vue/') || path.includes('/vue/')) return 'vendor-vue'
+  return 'vendor'
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const clarity = createClarityPlugin(env.VITE_CLARITY_PROJECT_ID)
 
   return {
-    plugins: [vue(), ...(clarity ? [clarity] : [])],
+    plugins: [
+      vue(),
+      AutoImport({
+        resolvers: [TDesignResolver({ library: 'vue-next', resolveIcons: true })],
+        dts: false
+      }),
+      Components({
+        resolvers: [TDesignResolver({ library: 'vue-next', resolveIcons: true })],
+        dts: false
+      }),
+      ...(clarity ? [clarity] : [])
+    ],
     define: { __APP_VERSION__: JSON.stringify(gitHash()) },
     cacheDir: 'node_modules/.vite',
-    build: { outDir: 'dist' }
+    build: {
+      outDir: 'dist',
+      rollupOptions: {
+        output: { manualChunks }
+      }
+    }
   }
 })
