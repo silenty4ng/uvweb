@@ -42,6 +42,7 @@ const groups = computed(() => [
 ])
 
 const appVersion = __APP_VERSION__
+const showIcp = computed(() => window.location.hostname === 'uv.vicicode.cn')
 const current = computed(() => route.meta.menu || route.path)
 const pageTitle = computed(() => (route.meta.titleKey ? t(route.meta.titleKey) : t('app.navDeviceBackup')))
 const parentLabel = computed(() => (route.meta.parentLabelKey ? t(route.meta.parentLabelKey) : ''))
@@ -93,7 +94,7 @@ function navigate(value) { router.push(value) }
           <router-view />
         </t-content>
         <t-footer class="app-footer">
-          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">蜀ICP备2024089755号-1</a>
+          <a v-if="showIcp" href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">蜀ICP备2024089755号-1</a>
           <a href="https://github.com/silenty4ng/uvweb" target="_blank" rel="noreferrer">Version - {{ appVersion }}</a>
         </t-footer>
       </t-layout>
