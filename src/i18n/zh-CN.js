@@ -46,6 +46,7 @@ export default {
     navStub: '建设中',
     author: '作者：BD8DFN',
     navigation: '导航',
+    version: 'Version',
     toggleTheme: '切换亮 / 暗模式',
     toLight: '切换为亮色模式',
     toDark: '切换为暗色模式'
