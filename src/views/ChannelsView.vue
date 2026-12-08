@@ -7,6 +7,9 @@ import TransportSwitch from '../components/TransportSwitch.vue'
 import ShareCodePanel from '../components/ShareCodePanel.vue'
 import { runOnce } from '../core/transport/index.js'
 import { readChannels, writeChannels } from '../core/operations.js'
+import {
+  exportChannelsExcel, exportTemplateWorkbook, importChannelsExcel, buildChannelRaw
+} from '../core/channel-excel.js'
 import * as session from '../core/session.js'
 import K8 from '../core/layout.js'
 import { tl } from '../i18n'
@@ -21,6 +24,8 @@ const pageSize = 100
 const loading = computed(() => store.operation.active)
 const shareOpen = ref(false)
 const shareIndex = ref(null)
+const excelBusy = ref(false)
+const fileInput = ref(null)
 
 const shareTitle = computed(() => (shareIndex.value == null
   ? t('channels.shareTitleAll')
@@ -202,6 +207,66 @@ function dropRow(event) {
   applyMove(from, to)
 }
 
+/* ---------------- Excel 导入导出 ---------------- */
+function exportExcel() {
+  if (!channels.value.length) return MessagePlugin.warning(t('channels.emptyLocal'))
+  try {
+    // 表头本地化，但始终保留“(字段名)”供再次导入时识别
+    const name = exportChannelsExcel(channels.value, { translate: tl })
+    MessagePlugin.success(t('channels.excelExported', { n: usedCount.value, name }))
+  } catch (err) { MessagePlugin.error(t('channels.excelExportFail', { message: err.message })) }
+}
+
+function pickExcel() { fileInput.value?.click() }
+
+function downloadTemplate() {
+  try {
+    const name = exportTemplateWorkbook({ translate: tl })
+    MessagePlugin.success(t('channels.excelTemplateDone', { name }))
+  } catch (err) { MessagePlugin.error(t('channels.excelExportFail', { message: err.message })) }
+}
+
+async function onExcelFile(event) {
+  const input = event.target
+  const file = input.files && input.files[0]
+  input.value = ''
+  if (!file) return
+  excelBusy.value = true
+  try {
+    const { channels: imported, skipped } = await importChannelsExcel(file, {
+      existing: channels.value, translate: tl
+    })
+    if (!imported.length) return MessagePlugin.warning(t('channels.excelNoData'))
+    const dialog = DialogPlugin.confirm({
+      header: t('channels.excelImportTitle'),
+      body: t('channels.excelImportBody', { n: imported.length }),
+      onConfirm: () => {
+        const merged = channels.value.slice()
+        const positions = new Map(merged.map((ch, i) => [Number(ch.index), i]))
+        imported.forEach((ch) => {
+          const at = positions.get(ch.index)
+          if (at == null) {
+            positions.set(ch.index, merged.length)
+            merged.push(ch)
+          } else merged[at] = ch
+        })
+        merged.sort((a, b) => a.index - b.index)
+        session.set({ channels: merged, channelRaw: buildChannelRaw(merged) })
+        dialog.hide()
+        page.value = 1
+        refresh()
+        let message = t('channels.excelImported', { n: imported.length })
+        if (skipped) message += ' ' + t('channels.excelSkipped', { n: skipped })
+        MessagePlugin.success(message)
+      }
+    })
+  } catch (err) {
+    MessagePlugin.error(t('channels.excelImportFail', { message: err.message }))
+  } finally {
+    excelBusy.value = false
+  }
+}
+
 function clearAll() {
   const dialog = DialogPlugin.confirm({
     header: t('channels.clearTitle'),
@@ -226,16 +291,40 @@ function clearAll() {
           <TransportSwitch />
         </div>
       </template>
-      <t-space break-line>
-        <t-button theme="primary" :loading="loading" @click="read">{{ $t('common.read') }}</t-button>
-        <t-button class="btn-ink" theme="default" :loading="loading" @click="write">{{ $t('common.write') }}</t-button>
-        <t-button variant="outline" @click="router.push('/channels/batch')">{{ $t('channels.batch') }}</t-button>
-        <t-button variant="outline" :disabled="!usedCount" @click="openShare()">{{ $t('channels.shareAll') }}</t-button>
-        <t-button variant="outline" @click="router.push('/vfo')">VFO</t-button>
-        <t-button variant="outline" @click="router.push('/relay')">{{ $t('channels.relayImport') }}</t-button>
-        <t-button theme="danger" variant="text" @click="clearAll">{{ $t('channels.clearLocal') }}</t-button>
-      </t-space>
+      <div class="toolbar">
+        <div class="tool-group">
+          <span class="tool-label">{{ $t('channels.groupDevice') }}</span>
+          <t-space size="small">
+            <t-button theme="primary" :loading="loading" @click="read">{{ $t('common.read') }}</t-button>
+            <t-button class="btn-ink" theme="default" :loading="loading" @click="write">{{ $t('common.write') }}</t-button>
+          </t-space>
+        </div>
+        <div class="tool-group">
+          <span class="tool-label">{{ $t('channels.groupEdit') }}</span>
+          <t-space size="small">
+            <t-button variant="outline" @click="router.push('/channels/batch')">{{ $t('channels.batch') }}</t-button>
+            <t-button variant="outline" @click="router.push('/relay')">{{ $t('channels.relayImport') }}</t-button>
+          </t-space>
+        </div>
+        <div class="tool-group">
+          <span class="tool-label">{{ $t('channels.groupExcel') }}</span>
+          <t-space size="small">
+            <t-button variant="outline" :disabled="!usedCount" :loading="excelBusy" @click="exportExcel">{{ $t('channels.excelExport') }}</t-button>
+            <t-button variant="outline" :loading="excelBusy" @click="pickExcel">{{ $t('channels.excelImport') }}</t-button>
+            <t-button variant="outline" @click="downloadTemplate">{{ $t('channels.excelTemplate') }}</t-button>
+            <input ref="fileInput" class="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="onExcelFile" />
+          </t-space>
+        </div>
+        <div class="tool-group tool-group-last">
+          <span class="tool-label">{{ $t('channels.groupOther') }}</span>
+          <t-space size="small">
+            <t-button variant="outline" :disabled="!usedCount" @click="openShare()">{{ $t('channels.shareAll') }}</t-button>
+            <t-button theme="danger" variant="text" @click="clearAll">{{ $t('channels.clearLocal') }}</t-button>
+          </t-space>
+        </div>
+      </div>
       <p class="tips">{{ $t('channels.tips') }}</p>
+      <p class="tips">{{ $t('channels.excelTips') }}</p>
     </t-card>
 
     <t-card v-if="shareOpen" :title="shareTitle">
@@ -301,6 +390,30 @@ function clearAll() {
 </template>
 
 <style scoped>
+.excel-file { display: none; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px 18px;
+  padding: 2px 0 12px;
+}
+.tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-inline-end: 18px;
+  border-inline-end: 1px solid var(--uv-line-soft);
+}
+.tool-group-last { padding-inline-end: 0; border-inline-end: 0; }
+.tool-label {
+  color: var(--uv-faint);
+  font-size: 11px;
+  letter-spacing: .06em;
+}
+@media (max-width: 720px) {
+  .tool-group { padding-inline-end: 0; border-inline-end: 0; }
+}
 .pager { padding: 2px 2px 14px; gap: 12px; }
 .pager-num { color: var(--uv-muted); font-size: 12.5px; }
 .pager-num strong { color: var(--uv-ink); font-weight: 600; }
