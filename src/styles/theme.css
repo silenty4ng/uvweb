@@ -802,7 +802,7 @@ html.dark .panel .track { background: #1e2532; }
 
 /* ---------- Dark: 主题切换按钮 ---------- */
 
-.lang-select { width: 104px; margin-left: auto; }
+.lang-select { width: 132px; margin-left: auto; }
 .theme-toggle { margin-left: 8px; }
 .theme-toggle .t-icon { font-size: 17px; }
 
@@ -816,4 +816,15 @@ html.dark .panel .track { background: #1e2532; }
   justify-content: space-between;
   gap: 8px;
 }
-.drawer-lang { width: 104px; }
+.drawer-lang { width: 132px; }
+
+/* ---------- RTL（阿拉伯语） ---------- */
+[dir='rtl'] .app-aside { border-right: 0; border-left: 1px solid var(--uv-nav-line); }
+[dir='rtl'] .lang-select { margin-left: 0; margin-right: auto; }
+[dir='rtl'] .theme-toggle { margin-left: 0; margin-right: 8px; }
+[dir='rtl'] .operation-bar .percent { text-align: left; }
+[dir='rtl'] select.input { padding-right: 12px; padding-left: 32px; background-position: left 12px center; }
+[dir='rtl'] .grid th { text-align: right; }
+[dir='rtl'] .grid th:first-child { border-top-left-radius: 0; border-top-right-radius: var(--uv-radius); }
+[dir='rtl'] .grid th:last-child { border-top-right-radius: 0; border-top-left-radius: var(--uv-radius); }
+[dir='rtl'] .crumb-link + .crumb-sep { margin: 0 8px; }
