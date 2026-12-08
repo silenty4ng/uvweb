@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { t, tl, formatTime } from '../i18n'
+import { t, tl, formatTime } from '../i18n/index.js'
 
 const MODE_KEY = 'uvk10p-transport-mode'
 

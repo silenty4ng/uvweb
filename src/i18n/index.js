@@ -1,10 +1,10 @@
 import { computed } from 'vue'
 import { createI18n } from 'vue-i18n'
-import zhCN from './zh-CN'
-import en from './en'
-import { translateSource } from './labels'
-import tdesignZhCN from 'tdesign-vue-next/es/locale/zh_CN'
-import tdesignEnUS from 'tdesign-vue-next/es/locale/en_US'
+import zhCN from './zh-CN.js'
+import en from './en.js'
+import { translateSource } from './labels.js'
+import tdesignZhCN from 'tdesign-vue-next/es/locale/zh_CN.mjs'
+import tdesignEnUS from 'tdesign-vue-next/es/locale/en_US.mjs'
 
 export const LOCALE_KEY = 'uvk10p-locale'
 export const LOCALES = [
