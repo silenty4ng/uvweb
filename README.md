@@ -44,6 +44,18 @@ npm run dev
 
 `mock=1` 时使用内置假设备，可验证读取、编辑、写入、备份、分享等完整流程。
 
+## Clarity 分析（可选）
+
+生产构建时设置 `VITE_CLARITY_PROJECT_ID` 会在页面 `<head>` 注入 Microsoft Clarity 脚本；本地开发或未设置该变量时不会加载分析脚本。项目 ID 可在 Clarity 项目的 Settings → Overview 中获取。
+
+GitHub Pages 工作流已接入该变量：在仓库 Settings → Secrets and variables → Actions 中添加名为 `VITE_CLARITY_PROJECT_ID` 的 repository secret，后续部署会自动启用分析。未添加该 secret 时部署照常进行，但不启用分析。
+
+本地验证生产构建：
+
+```bash
+VITE_CLARITY_PROJECT_ID=你的项目ID npm run build
+```
+
 ## 测试
 
 ```bash

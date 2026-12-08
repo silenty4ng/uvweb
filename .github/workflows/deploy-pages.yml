@@ -37,6 +37,8 @@ jobs:
         run: npm test
 
       - name: Build
+        env:
+          VITE_CLARITY_PROJECT_ID: ${{ secrets.VITE_CLARITY_PROJECT_ID }}
         run: npm run build -- --base=./
 
       - name: Configure GitHub Pages
