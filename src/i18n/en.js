@@ -46,7 +46,6 @@ export default {
     navStub: 'WIP',
     author: 'by BD8DFN',
     navigation: 'Navigation',
-    version: 'Version',
     toggleTheme: 'Toggle light / dark mode',
     toLight: 'Switch to light mode',
     toDark: 'Switch to dark mode'

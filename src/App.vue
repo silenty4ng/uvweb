@@ -94,7 +94,7 @@ function navigate(value) { router.push(value) }
         </t-content>
         <t-footer class="app-footer">
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">蜀ICP备2024089755号-1</a>
-          <a href="https://github.com/silenty4ng/uvweb" target="_blank" rel="noreferrer">{{ $t('app.version') }} - {{ appVersion }}</a>
+          <a href="https://github.com/silenty4ng/uvweb" target="_blank" rel="noreferrer">Version - {{ appVersion }}</a>
         </t-footer>
       </t-layout>
       <ProgressOverlay />
