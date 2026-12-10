@@ -1,10 +1,10 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import K8 from '../core/layout.js'
 import * as session from '../core/session.js'
-import { tl } from '../i18n'
+import { locale, tl } from '../i18n'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -19,38 +19,55 @@ function makeFields(defs) {
 }
 
 // 与小程序 pages/channel-batch 的 GROUPS 一致：勾选哪项才改哪项，未勾选保持各信道原值
-const groups = computed(() => [
-  {
-    title: t('batch.groupCommon'),
-    fields: makeFields([
-      { key: 'scanlist', label: t('batch.scanlist'), options: options.scanlist },
-      { key: 'bandwidth', label: t('batch.bandwidth'), options: options.bandwidth },
-      { key: 'power', label: t('batch.power'), options: options.power },
-      { key: 'step', label: t('batch.step'), options: options.step },
-      { key: 'squelch', label: t('batch.squelch'), options: options.squelch },
-      { key: 'demode', label: t('batch.demode'), options: options.demode },
-      { key: 'encryption', label: t('batch.encryption'), options: options.encryption },
-      { key: 'pttid', label: t('batch.pttid'), options: options.pttid },
-      { key: 'signal', label: t('batch.signal'), options: options.signalSystem }
-    ])
-  },
-  {
-    title: t('batch.groupSwitch'),
-    fields: makeFields([
-      { key: 'busy', label: t('batch.busyLock'), bool: true },
-      { key: 'reverse', label: t('batch.reverse'), bool: true },
-      { key: 'dtmfDecode', label: t('batch.signalDecode'), bool: true },
-      { key: 'aprsSwitch', label: t('batch.aprsRx'), bool: true }
-    ])
-  },
-  {
-    title: t('batch.groupAprs'),
-    fields: makeFields([
-      { key: 'aprsPtt', label: t('batch.aprsPtt'), options: options.aprsPtt },
-      { key: 'aprsTxChannel', label: t('batch.aprsTxChannel'), options: options.aprsTxChannel }
-    ])
-  }
-])
+function buildGroups() {
+  return [
+    {
+      title: t('batch.groupCommon'),
+      fields: makeFields([
+        { key: 'scanlist', label: t('batch.scanlist'), options: options.scanlist },
+        { key: 'bandwidth', label: t('batch.bandwidth'), options: options.bandwidth },
+        { key: 'power', label: t('batch.power'), options: options.power },
+        { key: 'step', label: t('batch.step'), options: options.step },
+        { key: 'squelch', label: t('batch.squelch'), options: options.squelch },
+        { key: 'demode', label: t('batch.demode'), options: options.demode },
+        { key: 'encryption', label: t('batch.encryption'), options: options.encryption },
+        { key: 'pttid', label: t('batch.pttid'), options: options.pttid },
+        { key: 'signal', label: t('batch.signal'), options: options.signalSystem }
+      ])
+    },
+    {
+      title: t('batch.groupSwitch'),
+      fields: makeFields([
+        { key: 'busy', label: t('batch.busyLock'), bool: true },
+        { key: 'reverse', label: t('batch.reverse'), bool: true },
+        { key: 'dtmfDecode', label: t('batch.signalDecode'), bool: true },
+        { key: 'aprsSwitch', label: t('batch.aprsRx'), bool: true }
+      ])
+    },
+    {
+      title: t('batch.groupAprs'),
+      fields: makeFields([
+        { key: 'aprsPtt', label: t('batch.aprsPtt'), options: options.aprsPtt },
+        { key: 'aprsTxChannel', label: t('batch.aprsTxChannel'), options: options.aprsTxChannel }
+      ])
+    }
+  ]
+}
+
+// 必须用 ref 持有：computed 返回的普通对象上的 on/value 修改不会被响应式追踪
+const groups = ref(buildGroups())
+
+// 切换语言后重建标签，同时保留已勾选的编辑项与取值
+watch(locale, () => {
+  const state = new Map()
+  groups.value.forEach((group) => {
+    group.fields.forEach((field) => state.set(field.key, { on: field.on, value: field.value }))
+  })
+  groups.value = buildGroups().map((group) => ({
+    ...group,
+    fields: group.fields.map((field) => ({ ...field, ...(state.get(field.key) || {}) }))
+  }))
+})
 
 const tone = reactive({
   rx: { on: false, type: 0, ctcIndex: 0, dcsIndex: 0 },
