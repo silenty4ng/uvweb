@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
+import LgTabs from '../components/LgTabs.vue'
 import ShareCodePanel from '../components/ShareCodePanel.vue'
 import { runOnce } from '../core/transport/index.js'
 import { readSettings, writeSettings, writeLogo } from '../core/operations.js'
@@ -29,6 +30,7 @@ const allTabs = [
 ]
 const tabs = ref(advanced.visibleTabs(allTabs))
 const active = ref('general')
+const tabItems = computed(() => tabs.value.map((tab) => ({ key: tab.key, label: t(tab.labelKey) })))
 const values = reactive({})
 const scan = ref([])
 const prioOptions = ref([])
@@ -255,9 +257,7 @@ async function writeLogoData() {
         <span class="muted">{{ loaded ? $t('settings.statusReady') : $t('settings.statusNotRead') }}</span>
       </t-space>
       <p class="tips">{{ $t('settings.tip') }}</p>
-      <div class="seg-tabs">
-        <button v-for="tab in tabs" :key="tab.key" :class="{ active: active === tab.key }" @click="selectTab(tab.key)">{{ $t(tab.labelKey) }}</button>
-      </div>
+      <LgTabs :items="tabItems" :model-value="active" @update:model-value="selectTab" style="margin-top: 18px" />
     </t-card>
 
     <t-card v-if="loaded && currentFields.length" :title="tabs.find((tab) => tab.key === active) ? $t(tabs.find((tab) => tab.key === active).labelKey) : ''">

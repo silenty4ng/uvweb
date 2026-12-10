@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
+import LgTabs from '../components/LgTabs.vue'
 import { runOnce } from '../core/transport/index.js'
 import { readFm, writeFm } from '../core/operations.js'
 import * as session from '../core/session.js'
@@ -13,6 +14,7 @@ const { t } = useI18n()
 const store = useAppStore()
 const groups = K8.FM_GROUPS
 const active = ref('fm')
+const groupItems = computed(() => groups.map((g) => ({ key: g.key, label: tl(g.label) })))
 const raw = ref(new Uint8Array(0))
 const slots = ref([])
 const config = reactive({})
@@ -131,9 +133,7 @@ function onConfigChange(key, event) {
   <div class="page-grid">
     <t-card :title="$t('fm.title')">
       <template #actions><TransportSwitch /></template>
-      <div class="seg-tabs">
-        <button v-for="g in groups" :key="g.key" :class="{ active: active === g.key }" @click="switchGroup(g.key)">{{ tl(g.label) }}</button>
-      </div>
+      <LgTabs :items="groupItems" :model-value="active" @update:model-value="switchGroup" style="margin-top: 18px" />
       <div class="row" style="margin-top:14px">
         <t-button theme="primary" :loading="loading" @click="read">{{ $t('common.read') }}</t-button>
         <t-button class="btn-ink" theme="default" :loading="loading" @click="write">{{ $t('common.write') }}</t-button>

@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores'
+import LgTabs from './LgTabs.vue'
 
 const { t } = useI18n()
 const store = useAppStore()
 const modes = computed(() => [
-  { value: 'ble', label: t('transport.ble') },
-  { value: 'serial', label: t('transport.serial') }
+  { key: 'ble', label: t('transport.ble') },
+  { key: 'serial', label: t('transport.serial') }
 ])
 const mock = computed(() => new URLSearchParams(window.location.search).get('mock') === '1')
 </script>
@@ -15,14 +16,7 @@ const mock = computed(() => new URLSearchParams(window.location.search).get('moc
 <template>
   <div class="row">
     <span class="muted">{{ $t('transport.label') }}</span>
-    <t-button
-      v-for="item in modes"
-      :key="item.value"
-      size="small"
-      :theme="store.mode === item.value ? 'primary' : 'default'"
-      :variant="store.mode === item.value ? 'base' : 'outline'"
-      @click="store.setMode(item.value)"
-    >{{ item.label }}</t-button>
+    <LgTabs :items="modes" :model-value="store.mode" @update:model-value="store.setMode" />
     <t-tag v-if="mock" theme="warning" variant="light">{{ $t('transport.mock') }}</t-tag>
     <span class="muted">{{ $t('transport.repick') }}</span>
   </div>
