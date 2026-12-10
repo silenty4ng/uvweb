@@ -18,6 +18,5 @@ const mock = computed(() => new URLSearchParams(window.location.search).get('moc
     <span class="muted">{{ $t('transport.label') }}</span>
     <LgTabs :items="modes" :model-value="store.mode" @update:model-value="store.setMode" />
     <t-tag v-if="mock" theme="warning" variant="light">{{ $t('transport.mock') }}</t-tag>
-    <span class="muted">{{ $t('transport.repick') }}</span>
   </div>
 </template>

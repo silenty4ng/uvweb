@@ -411,10 +411,9 @@ export default {
   },
   transport: {
     label: 'Connection',
-    serial: 'USB Serial',
-    ble: 'Bluetooth BLE',
-    mock: 'Mock device',
-    repick: 'The device is re-selected for each operation'
+    serial: 'Wired',
+    ble: 'Bluetooth',
+    mock: 'Mock device'
   },
   status: {
     reading: 'Reading',
@@ -773,7 +772,7 @@ export default {
     previewTitle: 'AX.25 frame preview',
     infoTitle: 'Notes',
     info1: 'The message is encoded as AX.25/APRS and sent to the radio via a type 733 packet; the radio transmits it itself. Callsigns accept A–Z0–9 only; message content printable ASCII only.',
-    info2: 'Both Bluetooth and USB serial work; each send re-picks the device and disconnects automatically afterwards.',
+    info2: 'Both Bluetooth and wired work; each send re-picks the device and disconnects automatically afterwards.',
     sent: 'Message sent ({n} B)',
     draftSaved: 'Draft saved',
     opSend: 'Send APRS message'
@@ -792,7 +791,7 @@ export default {
     lastSent: 'Last sent',
     lastError: 'Last error',
     none: 'None',
-    tip: 'Bluetooth and USB serial both work. Starting the sync connects once and stays connected until stopped; “Send once now” re-picks the device each time.',
+    tip: 'Bluetooth and wired both work. Starting the sync connects once and stays connected until stopped; “Send once now” re-picks the device each time.',
     positionTitle: 'Current position',
     getPosition: 'Get current position',
     copyCoords: 'Copy coordinates',
@@ -898,7 +897,7 @@ export default {
   },
   firmware: {
     title: 'Firmware upgrade',
-    serialOnly: 'Firmware upgrade works over USB serial only. Switch to “USB Serial” and connect the radio with a USB-C data cable.',
+    serialOnly: 'Firmware upgrade works over wired only. Switch to “Wired” and connect the radio with a USB-C data cable.',
     step1: 'With the radio off, hold PTT while powering on; release PTT once the LED lights up (screen stays off) — the radio is now in upgrade mode.',
     step2: 'Connect the computer with a USB-C cable, pick the firmware file, click “Start upgrade”, and select the radio port in the browser serial picker.',
     step3: 'When progress reaches 100%, power the radio off and on again. Do not cut power, unplug, or close the page during the upgrade.',
@@ -956,8 +955,8 @@ export default {
     fontStatus: 'Status',
     statusFontOk: 'K10 column-page layout; writable',
     statusFontBad: 'Not writable',
-    serialOnly: 'Firmware flashing only works over USB serial: switch to “USB Serial” and connect the radio with a USB-C cable.',
-    bleFontWarn: 'Bluetooth mode: the font is about 762 KB and may take over 30 minutes to write. USB serial is recommended for stability.',
+    serialOnly: 'Firmware flashing only works over wired: switch to “Wired” and connect the radio with a USB-C cable.',
+    bleFontWarn: 'Bluetooth mode: the font is about 762 KB and may take over 30 minutes to write. Wired is recommended for stability.',
     fontRangeWarn: 'The font overwrites the resource area from {start} (the end address must stay below {limit}). Writing takes a while — keep power and connection stable; if it fails midway, just write again instead of power-cycling repeatedly.',
     startFw: 'Flash firmware',
     startFont: 'Write font',

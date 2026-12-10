@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import P from '../src/core/protocol.js'
 import S from '../src/core/transport/serial-protocol.js'
 import { createTransport, resolveMode, supports } from '../src/core/transport/index.js'
+import { defaultTransportMode } from '../src/stores/index.js'
 
 describe('USB 串口协议', () => {
   it('帧封装/解封保留 body 且校验 CRC', () => {
@@ -91,6 +92,13 @@ describe('USB 串口协议', () => {
 })
 
 describe('传输选择', () => {
+  it('未手动选择时手机默认蓝牙、电脑默认 USB', () => {
+    assert.strictEqual(defaultTransportMode({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' }), 'ble')
+    assert.strictEqual(defaultTransportMode({ userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) Mobile' }), 'ble')
+    assert.strictEqual(defaultTransportMode({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }), 'serial')
+    assert.strictEqual(defaultTransportMode({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }), 'serial')
+  })
+
   it('按模式创建传输实例，两种模式都支持 APRS 与定位同步', () => {
     assert.strictEqual(createTransport('ble').constructor.name, 'BleWebTransport')
     assert.strictEqual(createTransport('serial').constructor.name, 'SerialWebTransport')

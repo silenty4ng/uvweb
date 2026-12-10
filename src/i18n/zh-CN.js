@@ -57,10 +57,9 @@ export default {
   },
   transport: {
     label: '连接方式',
-    serial: 'USB 串口',
-    ble: '蓝牙 BLE',
-    mock: '模拟设备',
-    repick: '每次设备操作都会重新选择设备'
+    serial: '有线',
+    ble: '蓝牙',
+    mock: '模拟设备'
   },
   status: {
     reading: '读取中',
@@ -419,7 +418,7 @@ export default {
     previewTitle: 'AX.25 帧预览',
     infoTitle: '说明',
     info1: '消息经 AX.25/APRS 编码后，通过 type 733 报文发给手台，由手台自行发射。呼号只接受 A–Z0–9，消息内容只接受可打印 ASCII。',
-    info2: '蓝牙与 USB 串口都支持；每次发送都会重新选择设备，发送完成后自动断开。',
+    info2: '蓝牙与 有线都支持；每次发送都会重新选择设备，发送完成后自动断开。',
     sent: '消息已发送（{n} B）',
     draftSaved: '草稿已保存',
     opSend: '发送 APRS 消息'
@@ -438,7 +437,7 @@ export default {
     lastSent: '最近发送',
     lastError: '最近错误',
     none: '无',
-    tip: '蓝牙与 USB 串口都支持。启动同步时连接一次设备并在同步期间保持，停止后自动断开；「立即发送一次」每次重新选择设备。',
+    tip: '蓝牙与 有线都支持。启动同步时连接一次设备并在同步期间保持，停止后自动断开；「立即发送一次」每次重新选择设备。',
     positionTitle: '当前定位',
     getPosition: '获取当前位置',
     copyCoords: '复制坐标',
@@ -544,7 +543,7 @@ export default {
   },
   firmware: {
     title: '固件升级',
-    serialOnly: '固件升级只能通过 USB 串口进行。请切换到「USB 串口」，并用 USB-C 数据线连接手台。',
+    serialOnly: '固件升级只能通过 有线进行。请切换到「有线」，并用 USB-C 数据线连接手台。',
     step1: '关掉手台，按住 PTT 不放，再开机；屏幕不亮、指示灯亮起后松开 PTT，此时手台处于升级模式。',
     step2: '用 USB-C 数据线连接电脑，选择固件文件后点击「开始升级」，并在浏览器串口选择器中选择手台端口。',
     step3: '进度到 100% 后关掉手台再开机。升级期间不要断电、拔线，也不要关闭页面。',
@@ -602,8 +601,8 @@ export default {
     fontStatus: '状态',
     statusFontOk: 'K10 列页布局，可写入',
     statusFontBad: '不可写入',
-    serialOnly: '固件刷写只能通过 USB 串口：请切换到「USB 串口」，并用 USB-C 数据线连接手台。',
-    bleFontWarn: '当前为蓝牙模式：字库约 762 KB，写入可能需要 30 分钟以上。为保证稳定，建议改用 USB 串口。',
+    serialOnly: '固件刷写只能通过 有线：请切换到「有线」，并用 USB-C 数据线连接手台。',
+    bleFontWarn: '当前为蓝牙模式：字库约 762 KB，写入可能需要 30 分钟以上。为保证稳定，建议改用 有线。',
     fontRangeWarn: '字库会覆盖 {start} 起的资源区（结束地址必须低于 {limit}）。写入耗时较长，请保持供电与连接稳定；若中途失败，重新写入即可，不要反复开关机。',
     startFw: '开始刷入固件',
     startFont: '写入字库',

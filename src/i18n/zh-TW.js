@@ -405,10 +405,9 @@ export default {
   },
   transport: {
     label: '連線方式',
-    serial: 'USB 串口',
-    ble: '藍牙 BLE',
-    mock: '模擬裝置',
-    repick: '每次裝置操作都會重新選擇裝置'
+    serial: '有線',
+    ble: '藍牙',
+    mock: '模擬裝置'
   },
   status: {
     reading: '讀取中',
@@ -767,7 +766,7 @@ export default {
     previewTitle: 'AX.25 訊框預覽',
     infoTitle: '說明',
     info1: '訊息經 AX.25/APRS 編碼後，透過 type 733 報文發給手台，由手台自行發射。呼號只接受 A–Z0–9，訊息內容只接受可列印 ASCII。',
-    info2: '藍牙與 USB 串口都支援；每次傳送都會重新選擇裝置，傳送完成後自動中斷。',
+    info2: '藍牙與有線都支援；每次傳送都會重新選擇裝置，傳送完成後自動中斷。',
     sent: '訊息已傳送（{n} B）',
     draftSaved: '草稿已儲存',
     opSend: '傳送 APRS 訊息'
@@ -786,7 +785,7 @@ export default {
     lastSent: '最近傳送',
     lastError: '最近錯誤',
     none: '無',
-    tip: '藍牙與 USB 串口都支援。啟動同步時連線一次裝置並在同步期間保持，停止後自動中斷；「立即傳送一次」每次重新選擇裝置。',
+    tip: '藍牙與有線都支援。啟動同步時連線一次裝置並在同步期間保持，停止後自動中斷；「立即傳送一次」每次重新選擇裝置。',
     positionTitle: '目前定位',
     getPosition: '取得目前位置',
     copyCoords: '複製座標',
@@ -892,7 +891,7 @@ export default {
   },
   firmware: {
     title: '韌體升級',
-    serialOnly: '韌體升級只能透過 USB 串口進行。請切換到「USB 串口」，並用 USB-C 資料線連接手台。',
+    serialOnly: '韌體升級只能透過有線進行。請切換到「有線」，並用 USB-C 資料線連接手台。',
     step1: '關掉手台，按住 PTT 不放，再開機；螢幕不亮、指示燈亮起後放開 PTT，此時手台處於升級模式。',
     step2: '用 USB-C 資料線連接電腦，選擇韌體檔案後點選「開始升級」，並在瀏覽器串口選擇器中選擇手台連接埠。',
     step3: '進度到 100% 後關掉手台再開機。升級期間不要斷電、拔線，也不要關閉頁面。',
@@ -950,8 +949,8 @@ export default {
     fontStatus: '狀態',
     statusFontOk: 'K10 列頁佈局，可寫入',
     statusFontBad: '不可寫入',
-    serialOnly: '韌體刷寫只能透過 USB 串口：請切換到「USB 串口」，並用 USB-C 資料線連接手台。',
-    bleFontWarn: '目前為藍牙模式：字庫約 762 KB，寫入可能需要 30 分鐘以上。為保證穩定，建議改用 USB 串口。',
+    serialOnly: '韌體刷寫只能透過有線：請切換到「有線」，並用 USB-C 資料線連接手台。',
+    bleFontWarn: '目前為藍牙模式：字庫約 762 KB，寫入可能需要 30 分鐘以上。為保證穩定，建議改用有線。',
     fontRangeWarn: '字庫會覆蓋 {start} 起的資源區（結束位址必須低於 {limit}）。寫入耗時較長，請保持供電與連線穩定；若中途失敗，重新寫入即可，不要反覆開關機。',
     startFw: '開始刷入韌體',
     startFont: '寫入字庫',

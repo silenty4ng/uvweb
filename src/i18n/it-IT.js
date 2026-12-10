@@ -404,10 +404,9 @@ export default {
   },
   transport: {
     label: 'Connessione',
-    serial: 'Porta seriale USB',
-    ble: 'Bluetooth BLE',
-    mock: 'Dispositivo simulato',
-    repick: 'Il dispositivo viene selezionato di nuovo a ogni operazione'
+    serial: 'Cablato',
+    ble: 'Bluetooth',
+    mock: 'Dispositivo simulato'
   },
   status: {
     reading: 'Lettura in corso',
@@ -766,7 +765,7 @@ export default {
     previewTitle: 'Anteprima frame AX.25',
     infoTitle: 'Note',
     info1: 'Il messaggio viene codificato in AX.25/APRS e inviato alla radio tramite un pacchetto di tipo 733; la radio lo trasmette autonomamente. L\'indicativo accetta solo A–Z0–9; il contenuto del messaggio solo ASCII stampabile.',
-    info2: 'Sia Bluetooth sia porta seriale USB sono supportati; ogni invio seleziona di nuovo il dispositivo e la connessione termina automaticamente al termine.',
+    info2: 'Sia Bluetooth sia cablato sono supportati; ogni invio seleziona di nuovo il dispositivo e la connessione termina automaticamente al termine.',
     sent: 'Messaggio inviato ({n} B)',
     draftSaved: 'Bozza salvata',
     opSend: 'Invia messaggio APRS'
@@ -785,7 +784,7 @@ export default {
     lastSent: 'Ultimo invio',
     lastError: 'Ultimo errore',
     none: 'Nessuno',
-    tip: 'Sia Bluetooth sia porta seriale USB sono supportati. L\'avvio della sincronizzazione collega una volta il dispositivo e mantiene la connessione fino all\'arresto; "Invia una volta ora" seleziona di nuovo il dispositivo ogni volta.',
+    tip: 'Sia Bluetooth sia cablato sono supportati. L\'avvio della sincronizzazione collega una volta il dispositivo e mantiene la connessione fino all\'arresto; "Invia una volta ora" seleziona di nuovo il dispositivo ogni volta.',
     positionTitle: 'Posizione attuale',
     getPosition: 'Ottieni posizione attuale',
     copyCoords: 'Copia coordinate',
@@ -891,7 +890,7 @@ export default {
   },
   firmware: {
     title: 'Aggiornamento firmware',
-    serialOnly: 'L\'aggiornamento firmware funziona solo tramite porta seriale USB. Passa a "Porta seriale USB" e collega la radio con un cavo dati USB-C.',
+    serialOnly: 'L\'aggiornamento firmware funziona solo tramite cablato. Passa a "Cablato" e collega la radio con un cavo dati USB-C.',
     step1: 'Spegni la radio, tieni premuto PTT durante l\'accensione; quando il LED si accende (schermo spento) rilascia PTT: la radio è in modalità di aggiornamento.',
     step2: 'Collega il computer con cavo USB-C, scegli il file firmware, clicca "Avvia aggiornamento" e seleziona la porta della radio nel selettore seriale del browser.',
     step3: 'Quando il progresso raggiunge il 100%, spegni e riaccendi la radio. Durante l\'aggiornamento non interrompere l\'alimentazione, non scollegare il cavo e non chiudere la pagina.',
@@ -949,8 +948,8 @@ export default {
     fontStatus: 'Stato',
     statusFontOk: 'Layout K10 a colonne/pagine, scrivibile',
     statusFontBad: 'Non scrivibile',
-    serialOnly: 'Il flash firmware funziona solo tramite porta seriale USB: passa a "Porta seriale USB" e collega la radio con un cavo USB-C.',
-    bleFontWarn: 'Modalità Bluetooth attiva: il font è di circa 762 KB e la scrittura può richiedere oltre 30 minuti. Per stabilità si consiglia la porta seriale USB.',
+    serialOnly: 'Il flash firmware funziona solo tramite cablato: passa a "Cablato" e collega la radio con un cavo USB-C.',
+    bleFontWarn: 'Modalità Bluetooth attiva: il font è di circa 762 KB e la scrittura può richiedere oltre 30 minuti. Per stabilità si consiglia il cablato.',
     fontRangeWarn: 'Il font sovrascrive l\'area risorse a partire da {start} (l\'indirizzo finale deve restare sotto {limit}). La scrittura richiede tempo: mantieni alimentazione e connessione stabili; in caso di interruzione, riscrivi semplicemente senza riavviare ripetutamente.',
     startFw: 'Avvia flash firmware',
     startFont: 'Scrivi font',

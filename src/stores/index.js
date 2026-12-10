@@ -3,14 +3,22 @@ import { t, tl, formatTime } from '../i18n/index.js'
 
 const MODE_KEY = 'uvk10p-transport-mode'
 
+/** 未手动选择时按访问设备取默认值：手机用蓝牙，电脑用 USB 串口 */
+export function defaultTransportMode(nav = typeof navigator !== 'undefined' ? navigator : null) {
+  const ua = nav?.userAgent || ''
+  const mobile = nav?.userAgentData?.mobile === true
+    || /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua)
+    || (/Macintosh/i.test(ua) && nav?.maxTouchPoints > 1)
+  return mobile ? 'ble' : 'serial'
+}
+
 function initialMode() {
   try {
     const value = localStorage.getItem(MODE_KEY)
-    // 未保存过时默认 USB 串口；只有明确选过蓝牙才用 BLE
-    return value === 'ble' ? 'ble' : 'serial'
-  } catch (e) {
-    return 'serial'
-  }
+    // 只有明确保存过的选择才覆盖设备默认值
+    if (value === 'ble' || value === 'serial') return value
+  } catch (e) { /* 忽略隐私模式 */ }
+  return defaultTransportMode()
 }
 
 export const useAppStore = defineStore('app', {
