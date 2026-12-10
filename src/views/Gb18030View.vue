@@ -267,6 +267,7 @@ function startFont() {
   <div class="page-grid cols-2">
     <div class="page-grid">
       <t-card :title="$t('gb18030.orderTitle')">
+        <template #actions><TransportSwitch /></template>
         <t-space direction="vertical" size="medium" style="width: 100%">
           <div class="order">
             <div class="order-step">
@@ -288,7 +289,6 @@ function startFont() {
               </div>
             </div>
           </div>
-          <TransportSwitch />
           <p class="tips">
             {{ $t('gb18030.tips1') }}
             {{ $t('gb18030.tips2') }}

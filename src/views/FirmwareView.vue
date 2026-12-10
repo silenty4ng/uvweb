@@ -96,8 +96,8 @@ function start() {
   <div class="page-grid cols-2">
     <div class="page-grid">
       <t-card :title="$t('firmware.title')">
+        <template #actions><TransportSwitch /></template>
         <t-space direction="vertical" size="medium" style="width: 100%">
-          <TransportSwitch />
           <div v-if="!serialReady" class="warn-box">
             {{ $t('firmware.serialOnly') }}
           </div>

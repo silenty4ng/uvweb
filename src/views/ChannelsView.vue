@@ -287,10 +287,9 @@ function clearAll() {
         <div class="row" style="width:100%">
           <strong>{{ $t('channels.title') }}</strong>
           <span class="muted">{{ $t('channels.usedCount', { used: usedCount, total: 999 }) }}</span>
-          <span class="spacer"></span>
-          <TransportSwitch />
         </div>
       </template>
+      <template #actions><TransportSwitch /></template>
       <div class="toolbar">
         <div class="tool-group">
           <span class="tool-label">{{ $t('channels.groupDevice') }}</span>

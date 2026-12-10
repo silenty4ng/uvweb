@@ -139,8 +139,8 @@ const canDetect = computed(() => !store.operation.active)
   <div class="page-grid cols-2">
     <div class="page-grid">
       <t-card :title="$t('device.connectMode')">
+        <template #actions><TransportSwitch /></template>
         <t-space direction="vertical" size="medium">
-          <TransportSwitch />
           <p class="tips">{{ $t('device.connectTips') }}</p>
           <t-space>
             <t-button theme="primary" :disabled="!canDetect" @click="detect">{{ $t('device.detect') }}</t-button>
