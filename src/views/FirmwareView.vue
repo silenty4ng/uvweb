@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAppStore } from '../stores'
+import { useAppStore, useCompactViewport } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import LogPanel from '../components/LogPanel.vue'
 import { runOnce } from '../core/transport/index.js'
@@ -9,6 +9,8 @@ import firmware from '../core/firmware.js'
 
 const { t } = useI18n()
 const store = useAppStore()
+const isCompact = useCompactViewport()
+const descColumn = computed(() => (isCompact.value ? 1 : 2))
 const fileInput = ref(null)
 const fileInfo = ref(null)
 const parsed = ref(null)
@@ -124,7 +126,7 @@ function start() {
         </div>
         <input ref="fileInput" type="file" accept=".bin,application/octet-stream" hidden @change="onFile" />
 
-        <t-descriptions v-if="fileInfo" class="file-meta" :column="2" bordered style="margin-top: 14px">
+        <t-descriptions v-if="fileInfo" class="file-meta" :column="descColumn" bordered style="margin-top: 14px">
           <t-descriptions-item :label="$t('firmware.fileSize')">{{ (fileInfo.size / 1024).toFixed(1) }} KB</t-descriptions-item>
           <t-descriptions-item :label="$t('firmware.fwVersion')">{{ parsed ? parsed.version : $t('firmware.statusInvalid') }}</t-descriptions-item>
           <t-descriptions-item :label="$t('firmware.writeData')">{{ parsed ? `${(parsed.payloadSize / 1024).toFixed(1)} KB` : '-' }}</t-descriptions-item>

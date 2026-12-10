@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAppStore } from '../stores'
+import { useAppStore, useCompactViewport } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import LogPanel from '../components/LogPanel.vue'
 import { runOnce, detectDevice } from '../core/transport/index.js'
@@ -133,6 +133,10 @@ function clearCache() {
 }
 
 const canDetect = computed(() => !store.operation.active)
+
+// 窄屏下描述列表改单列，避免长标签（俄语等）挤到值列造成重叠
+const isCompact = useCompactViewport()
+const descColumn = computed(() => (isCompact.value ? 1 : 2))
 </script>
 
 <template>
@@ -140,9 +144,9 @@ const canDetect = computed(() => !store.operation.active)
     <div class="page-grid">
       <t-card :title="$t('device.connectMode')">
         <template #actions><TransportSwitch /></template>
-        <t-space direction="vertical" size="medium">
+        <t-space direction="vertical" size="medium" style="width: 100%">
           <p class="tips">{{ $t('device.connectTips') }}</p>
-          <t-space>
+          <t-space break-line>
             <t-button theme="primary" :disabled="!canDetect" @click="detect">{{ $t('device.detect') }}</t-button>
             <t-button theme="default" :disabled="!canDetect" @click="reboot">{{ $t('device.reboot') }}</t-button>
           </t-space>
@@ -150,7 +154,7 @@ const canDetect = computed(() => !store.operation.active)
       </t-card>
 
       <t-card :title="$t('device.localConfig')">
-        <t-descriptions :column="2" bordered>
+        <t-descriptions :column="descColumn" bordered>
           <t-descriptions-item :label="$t('device.channelsCached')">{{ $t('device.entries', { n: summary.channels }) }}</t-descriptions-item>
           <t-descriptions-item :label="$t('device.lastSync')">{{ summary.channelsAt }}</t-descriptions-item>
           <t-descriptions-item :label="$t('device.settingsCached')">{{ summary.settings ? $t('device.read') : $t('device.notRead') }}</t-descriptions-item>
@@ -162,7 +166,7 @@ const canDetect = computed(() => !store.operation.active)
       </t-card>
 
       <t-card :title="$t('device.backupTitle')">
-        <t-space direction="vertical">
+        <t-space direction="vertical" style="width: 100%">
           <div class="row">
             <t-button theme="primary" variant="outline" @click="doBackup">{{ $t('device.backup') }}</t-button>
             <t-button theme="default" variant="outline" @click="jsonInput.click()">{{ $t('device.restoreCache') }}</t-button>

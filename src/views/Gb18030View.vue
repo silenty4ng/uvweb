@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAppStore } from '../stores'
+import { useAppStore, useCompactViewport } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
 import LogPanel from '../components/LogPanel.vue'
 import { runOnce } from '../core/transport/index.js'
@@ -18,6 +18,8 @@ const BUILTIN_FONT = 'gb18030_l1_font_k10.bin'
 const FW_GB_PAYLOAD = 121476
 
 const store = useAppStore()
+const isCompact = useCompactViewport()
+const descColumn = computed(() => (isCompact.value ? 1 : 2))
 const busy = computed(() => store.operation.active)
 const isMock = computed(() => new URLSearchParams(window.location.search).get('mock') === '1')
 const serialReady = computed(() => store.mode === 'serial' || isMock.value)
@@ -211,7 +213,7 @@ function startFont() {
             <span class="muted">{{ fwSubText }}</span>
           </div>
 
-          <t-descriptions v-if="fwFile" class="file-meta" :column="2" bordered>
+          <t-descriptions v-if="fwFile" class="file-meta" :column="descColumn" bordered>
             <t-descriptions-item :label="$t('gb18030.fwVersion')">{{ fwParsed ? fwParsed.version : $t('gb18030.statusInvalid') }}</t-descriptions-item>
             <t-descriptions-item :label="$t('gb18030.fileSize')">{{ (fwFile.size / 1024).toFixed(1) }} KB</t-descriptions-item>
             <t-descriptions-item :label="$t('gb18030.writeData')">{{ fwParsed ? `${(fwParsed.payloadSize / 1024).toFixed(1)} KB` : '-' }}</t-descriptions-item>
@@ -247,7 +249,7 @@ function startFont() {
             <span class="muted">{{ fontSubText }}</span>
           </div>
 
-          <t-descriptions v-if="fontFile" class="file-meta" :column="2" bordered>
+          <t-descriptions v-if="fontFile" class="file-meta" :column="descColumn" bordered>
             <t-descriptions-item :label="$t('gb18030.fontFormat')">{{ fontParsed ? `v${fontParsed.version} · 16×16` : $t('gb18030.statusInvalid') }}</t-descriptions-item>
             <t-descriptions-item :label="$t('gb18030.glyphCount')">{{ fontParsed ? fontParsed.glyphs.toLocaleString('zh-CN') : '-' }}</t-descriptions-item>
             <t-descriptions-item :label="$t('gb18030.fileSize')">{{ (fontFile.size / 1024).toFixed(1) }} KB</t-descriptions-item>
@@ -311,5 +313,9 @@ function startFont() {
   word-break: break-all;
   overflow-wrap: anywhere;
   line-height: 1.55;
+}
+.file-meta :deep(.t-tag) {
+  height: auto;
+  white-space: normal;
 }
 </style>

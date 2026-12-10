@@ -268,14 +268,29 @@ a { color: inherit; }
 }
 
 .app-aside .t-menu__item {
-  height: 38px;
+  height: auto;
+  min-height: 38px;
   margin: 2px 0;
-  padding: 0 12px;
+  padding: 6px 12px;
   border-radius: 10px;
   color: var(--uv-text-2);
   font-size: 13.5px;
+  line-height: 1.35;
   font-weight: 500;
   transition: background .15s ease, color .15s ease, box-shadow .15s ease, transform .4s var(--uv-spring);
+}
+/* 俄语等长菜单名不能被 nowrap 截断，允许换行并去掉固定行高 */
+.t-menu__content {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.t-drawer .t-menu__item {
+  height: auto;
+  min-height: 42px;
+  padding: 6px 12px;
+  line-height: 1.35;
 }
 
 .app-aside .t-menu__item:hover {
@@ -471,6 +486,8 @@ input.short,
 }
 /* 换行型按钮组必须块级化，否则 inline-flex 由内容撑开宽度，wrap 永不生效 */
 .t-space--break-line { display: flex; }
+/* 纵向 t-space 是 inline-flex，长文本会把宽度撑出卡片后被裁切 */
+.t-space-vertical { max-width: 100%; }
 .t-button--size-small { min-height: 30px; }
 .t-button--size-large { min-height: 40px; }
 
@@ -641,6 +658,8 @@ input.short,
   font-weight: 500 !important;
 }
 .t-descriptions__cell { padding: 11px 14px !important; }
+.t-descriptions__label,
+.t-descriptions__content { overflow-wrap: anywhere; }
 
 .t-alert {
   border-radius: 14px !important;
@@ -742,7 +761,7 @@ input.short,
   .brand small { font-size: 10px; }
   .aside-foot { padding: 12px 16px 16px; }
   .app-aside .t-menu-group__title { padding: 14px 10px 4px; }
-  .app-aside .t-menu__item { height: 42px; font-size: 14px; }
+  .app-aside .t-menu__item { height: auto; min-height: 42px; font-size: 14px; }
 }
 
 /* 手机：表格横向滚动，避免挤压换行 */

@@ -411,7 +411,9 @@ function clearAll() {
   letter-spacing: .06em;
 }
 @media (max-width: 720px) {
-  .tool-group { padding-inline-end: 0; border-inline-end: 0; }
+  .tool-group { width: 100%; padding-inline-end: 0; border-inline-end: 0; }
+  .tool-group :deep(.t-space) { display: flex; flex-wrap: wrap; max-width: 100%; }
+  .tool-group :deep(.t-space-item) { max-width: 100%; }
 }
 .pager { padding: 2px 2px 14px; gap: 12px; }
 .pager-num { color: var(--uv-muted); font-size: 12.5px; }

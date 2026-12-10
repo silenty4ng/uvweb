@@ -1,7 +1,18 @@
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { t, tl, formatTime } from '../i18n/index.js'
 
 const MODE_KEY = 'uvk10p-transport-mode'
+
+/** 响应式断点：长标签语言下用于把两列表格降为单列 */
+export function useCompactViewport(query = '(max-width: 640px)') {
+  const media = typeof window !== 'undefined' ? window.matchMedia(query) : null
+  const matches = ref(media?.matches ?? false)
+  const onChange = (event) => { matches.value = event.matches }
+  onMounted(() => media?.addEventListener('change', onChange))
+  onUnmounted(() => media?.removeEventListener('change', onChange))
+  return computed(() => matches.value)
+}
 
 /** 未手动选择时按访问设备取默认值：手机用蓝牙，电脑用 USB 串口 */
 export function defaultTransportMode(nav = typeof navigator !== 'undefined' ? navigator : null) {
