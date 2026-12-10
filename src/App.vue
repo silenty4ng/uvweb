@@ -119,16 +119,7 @@ function navigate(value) { router.push(value) }
         </t-menu-group>
       </t-menu>
       <div class="drawer-foot">
-        <t-select class="drawer-lang" size="small" :value="currentLocale" @change="setLocale">
-          <t-option v-for="item in LOCALES" :key="item.value" :value="item.value" :label="item.label" />
-        </t-select>
-        <t-button variant="text" theme="default" @click="theme.toggle()">
-          <template #icon>
-            <SunnyIcon v-if="theme.isDark" />
-            <MoonIcon v-else />
-          </template>
-          {{ theme.isDark ? $t('app.toLight') : $t('app.toDark') }}
-        </t-button>
+        <a href="//www.vicicode.com" target="_blank">{{ $t('app.author') }}</a>
       </div>
     </t-drawer>
   </t-config-provider>

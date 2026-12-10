@@ -127,7 +127,7 @@ a { color: inherit; }
 }
 
 .aside-foot {
-  margin-top: auto;
+  margin: auto;
   padding: 16px 20px 20px;
   border-top: 1px solid var(--uv-nav-line);
   color: var(--uv-faint);
@@ -815,6 +815,8 @@ html.dark .panel .track { background: #1e2532; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin: auto;
+  color: var(--uv-faint);
 }
 .drawer-lang { width: 132px; }
 
