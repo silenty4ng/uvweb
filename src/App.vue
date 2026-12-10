@@ -56,7 +56,7 @@ function navigate(value) { router.push(value) }
           <span class="brand-mark">UV</span>
           <div>
             <strong>UVWEB</strong>
-            <small>UV-K10 Pro Web CPS</small>
+            <small>UV-K10 Pro</small>
           </div>
         </div>
         <t-menu :value="current" width="100%" theme="light" @change="navigate">
