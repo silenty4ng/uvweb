@@ -25,7 +25,12 @@ const routes = [
   { path: '/settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { titleKey: 'app.navSettings' } },
   { path: '/message', name: 'message', component: () => import('../views/MessageView.vue'), meta: { titleKey: 'app.navMessage' } },
   { path: '/location', name: 'location', component: () => import('../views/LocationSyncView.vue'), meta: { titleKey: 'app.navLocation' } },
-  { path: '/relay', name: 'relay', component: () => import('../views/RelayView.vue'), meta: { titleKey: 'app.navRelay' } },
+  {
+    path: '/relay',
+    name: 'relay',
+    component: () => import('../views/RelayView.vue'),
+    meta: { titleKey: 'app.navRelay', parentLabelKey: 'app.navChannels', parentPath: '/channels', menu: '/channels' }
+  },
   { path: '/share', name: 'share', component: () => import('../views/ShareView.vue'), meta: { titleKey: 'app.navShare' } }
 ]
 

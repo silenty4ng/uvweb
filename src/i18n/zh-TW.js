@@ -383,12 +383,12 @@ export default {
     navGb18030Fw: '中文增強韌體',
     navChannels: '頻道',
     navChannelEdit: '頻道編輯',
-    navChannelBatch: '頻道批量',
+    navChannelBatch: '批量編輯',
     navVfo: 'VFO',
     navFm: '收音機',
     navSettings: '設定',
     navMessage: 'APRS 訊息',
-    navRelay: '中繼台查詢',
+    navRelay: '中繼台匯入',
     navShare: '分享碼',
     navLocation: '定位同步',
     navStub: '建設中',
@@ -445,7 +445,7 @@ export default {
     firmware: '韌體升級 {version}',
     gbFirmware: '中文增強韌體 {version}',
     gbFont: '中文增強韌體 {count} 字形',
-    relayImport: '匯入中繼台'
+    relayImport: '中繼台匯入'
   },
   device: {
     connectMode: '連線模式',
@@ -580,7 +580,7 @@ export default {
     signalDecode: '信令解碼'
   },
   batch: {
-    title: '批量修改',
+    title: '批量編輯',
     selected: '已選 {sel} / {total} 筆',
     back: '返回頻道列表',
     tip: '勾選頻道與要修改的參數後套用：只寫入已勾選的參數，未勾選項目保持各頻道原值。修改只落在本機快取，需回到頻道頁點「寫入裝置」才會下發手台。',
@@ -609,10 +609,10 @@ export default {
     decodeTone: '解碼亞音',
     encodeTone: '編碼亞音',
     footer: '{n} 條頻道已選 · {m} 項參數將寫入',
-    apply: '套用修改',
+    apply: '套用',
     noChannels: '請先勾選頻道',
     noParams: '請至少勾選一項要修改的參數',
-    confirmTitle: '批量修改確認',
+    confirmTitle: '批量編輯確認',
     confirmBody: '將 {m} 項參數套用到 {n} 條已選頻道（僅修改本機快取）。之後需回到頻道頁點選「寫入裝置」下發手台。',
     applied: '已修改 {n} 條本機頻道',
     nothingToModify: '沒有可修改的頻道'
@@ -819,7 +819,7 @@ export default {
     opOnce: '同步位置'
   },
   relay: {
-    title: '中繼台查詢',
+    title: '中繼台匯入',
     back: '返回頻道列表',
     province: '省份',
     city: '城市',

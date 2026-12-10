@@ -380,12 +380,12 @@ export default {
     navGb18030Fw: '중국어 강화 펌웨어',
     navChannels: '채널',
     navChannelEdit: '채널 편집',
-    navChannelBatch: '채널 일괄',
+    navChannelBatch: '일괄 편집',
     navVfo: 'VFO',
     navFm: '라디오',
     navSettings: '설정',
     navMessage: 'APRS 메시지',
-    navRelay: '중계기 조회',
+    navRelay: '중계기 가져오기',
     navShare: '공유 코드',
     navLocation: '위치 동기화',
     navStub: '준비 중',
@@ -577,7 +577,7 @@ export default {
     signalDecode: '신호 디코드'
   },
   batch: {
-    title: '일괄 수정',
+    title: '일괄 편집',
     selected: '{sel} / {total}건 선택',
     back: '채널 목록으로 돌아가기',
     tip: '채널과 수정할 매개변수를 선택한 후 적용하세요. 선택한 매개변수만 기록되며, 선택하지 않은 항목은 각 채널의 기존 값을 유지합니다. 변경은 로컬 캐시에만 적용되며 채널 페이지로 돌아가 “장치 쓰기”를 눌러야 무전기에 전달됩니다.',
@@ -606,10 +606,10 @@ export default {
     decodeTone: '톤 디코드',
     encodeTone: '톤 인코드',
     footer: '{n}개 채널 선택 · {m}개 매개변수 기록 예정',
-    apply: '변경 적용',
+    apply: '적용',
     noChannels: '먼저 채널을 선택하세요',
     noParams: '수정할 매개변수를 하나 이상 선택하세요',
-    confirmTitle: '일괄 수정 확인',
+    confirmTitle: '일괄 편집 확인',
     confirmBody: '{m}개 매개변수를 선택한 {n}개 채널에 적용합니다 (로컬 캐시만 변경). 이후 채널 페이지로 돌아가 “장치 쓰기”를 누르세요.',
     applied: '{n}개 로컬 채널을 수정했습니다',
     nothingToModify: '수정할 채널이 없습니다'
@@ -816,7 +816,7 @@ export default {
     opOnce: '위치 동기화'
   },
   relay: {
-    title: '중계기 조회',
+    title: '중계기 가져오기',
     back: '채널 목록으로 돌아가기',
     province: '성/도',
     city: '도시',

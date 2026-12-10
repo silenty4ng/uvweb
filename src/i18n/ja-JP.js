@@ -383,12 +383,12 @@ export default {
     navGb18030Fw: '中国語拡張ファームウェア',
     navChannels: 'チャンネル',
     navChannelEdit: 'チャンネル編集',
-    navChannelBatch: 'チャンネル一括',
+    navChannelBatch: '一括編集',
     navVfo: 'VFO',
     navFm: 'ラジオ',
     navSettings: '設定',
     navMessage: 'APRS メッセージ',
-    navRelay: '中継局検索',
+    navRelay: '中継局インポート',
     navShare: '共有コード',
     navLocation: '位置同期',
     navStub: '準備中',
@@ -445,7 +445,7 @@ export default {
     firmware: 'ファームウェアアップグレード {version}',
     gbFirmware: '中国語拡張ファームウェア {version}',
     gbFont: '中国語拡張ファームウェア {count} 字形',
-    relayImport: '中継局をインポート'
+    relayImport: '中継局インポート'
   },
   device: {
     connectMode: '接続モード',
@@ -580,7 +580,7 @@ export default {
     signalDecode: 'シグナリング復号'
   },
   batch: {
-    title: '一括変更',
+    title: '一括編集',
     selected: '選択済み {sel} / {total} 件',
     back: 'チャンネル一覧に戻る',
     tip: 'チャンネルと変更するパラメータを選択して適用してください：選択したパラメータのみが書き込まれ、未選択の項目は各チャンネルの元の値を保持します。変更はローカルキャッシュにのみ反映され、チャンネルページに戻って「機器に書き込み」をクリックすると無線機に送信されます。',
@@ -609,10 +609,10 @@ export default {
     decodeTone: 'トーンを復号',
     encodeTone: 'トーンを符号化',
     footer: '{n} 件のチャンネルを選択 · {m} 項目のパラメータを書き込み',
-    apply: '変更を適用',
+    apply: '適用',
     noChannels: 'まずチャンネルを選択してください',
     noParams: '変更するパラメータを少なくとも 1 項目選択してください',
-    confirmTitle: '一括変更の確認',
+    confirmTitle: '一括編集の確認',
     confirmBody: '{m} 項目のパラメータを {n} 件の選択チャンネルに適用します（ローカルキャッシュのみ変更）。その後、チャンネルページに戻って「機器に書き込み」をクリックして無線機に送信してください。',
     applied: '{n} 件のローカルチャンネルを変更しました',
     nothingToModify: '変更可能なチャンネルがありません'
@@ -819,7 +819,7 @@ export default {
     opOnce: '位置を同期'
   },
   relay: {
-    title: '中継局検索',
+    title: '中継局インポート',
     back: 'チャンネル一覧に戻る',
     province: '省',
     city: '都市',

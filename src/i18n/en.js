@@ -389,12 +389,12 @@ export default {
     navGb18030Fw: 'Chinese Firmware',
     navChannels: 'Channels',
     navChannelEdit: 'Channel Editor',
-    navChannelBatch: 'Batch Edit',
+    navChannelBatch: 'Batch edit',
     navVfo: 'VFO',
     navFm: 'Radio',
     navSettings: 'Settings',
     navMessage: 'APRS Messages',
-    navRelay: 'Repeater Lookup',
+    navRelay: 'Repeater import',
     navShare: 'Share Code',
     navLocation: 'Location Sync',
     navStub: 'WIP',
@@ -451,7 +451,7 @@ export default {
     firmware: 'Firmware upgrade {version}',
     gbFirmware: 'Chinese firmware {version}',
     gbFont: 'Chinese font {count} glyphs',
-    relayImport: 'Import repeaters'
+    relayImport: 'Repeater import'
   },
   device: {
     connectMode: 'Connection',
@@ -615,7 +615,7 @@ export default {
     decodeTone: 'Decode tone',
     encodeTone: 'Encode tone',
     footer: '{n} channels selected · {m} parameters to write',
-    apply: 'Apply changes',
+    apply: 'Apply',
     noChannels: 'Select channels first',
     noParams: 'Tick at least one parameter to modify',
     confirmTitle: 'Confirm batch edit',
@@ -825,7 +825,7 @@ export default {
     opOnce: 'Sync position'
   },
   relay: {
-    title: 'Repeater lookup',
+    title: 'Repeater import',
     back: 'Back to channels',
     province: 'Province',
     city: 'City',

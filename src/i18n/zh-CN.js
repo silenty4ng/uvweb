@@ -35,12 +35,12 @@ export default {
     navGb18030Fw: '中文增强固件',
     navChannels: '信道',
     navChannelEdit: '频道编辑',
-    navChannelBatch: '频道批量',
+    navChannelBatch: '批量编辑',
     navVfo: 'VFO',
     navFm: '收音机',
     navSettings: '设置',
     navMessage: 'APRS 消息',
-    navRelay: '中继台查询',
+    navRelay: '中继台导入',
     navShare: '分享码',
     navLocation: '定位同步',
     navStub: '建设中',
@@ -97,7 +97,7 @@ export default {
     firmware: '固件升级 {version}',
     gbFirmware: '中文增强固件 {version}',
     gbFont: '中文增强固件 {count} 字形',
-    relayImport: '导入中继台'
+    relayImport: '中继台导入'
   },
   device: {
     connectMode: '连接模式',
@@ -232,7 +232,7 @@ export default {
     signalDecode: '信令解码'
   },
   batch: {
-    title: '批量修改',
+    title: '批量编辑',
     selected: '已选 {sel} / {total} 条',
     back: '返回信道列表',
     tip: '勾选信道与要修改的参数后应用：只写入已勾选的参数，未勾选项保持各信道原值。修改只落在本地缓存，需回到信道页点“写入设备”才会下发手台。',
@@ -261,10 +261,10 @@ export default {
     decodeTone: '解码亚音',
     encodeTone: '编码亚音',
     footer: '{n} 条信道已选 · {m} 项参数将写入',
-    apply: '应用修改',
+    apply: '应用',
     noChannels: '请先勾选信道',
     noParams: '请至少勾选一项要修改的参数',
-    confirmTitle: '批量修改确认',
+    confirmTitle: '批量编辑确认',
     confirmBody: '将 {m} 项参数应用到 {n} 条已选信道（仅修改本地缓存）。之后需回到信道页点击“写入设备”下发手台。',
     applied: '已修改 {n} 条本地信道',
     nothingToModify: '没有可修改的信道'
@@ -471,7 +471,7 @@ export default {
     opOnce: '同步位置'
   },
   relay: {
-    title: '中继台查询',
+    title: '中继台导入',
     back: '返回信道列表',
     province: '省份',
     city: '城市',
