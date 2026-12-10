@@ -527,11 +527,25 @@ input.short,
   padding: 16px 20px !important;
   border-bottom: 1px solid var(--uv-line-soft);
   background: transparent;
+  flex-wrap: wrap;
+  row-gap: 10px;
 }
+
+/* 标题至少保留最长单词的宽度；空间不足时操作区换行，避免标题被挤成一字一行 */
+.t-card__header-wrapper { min-width: min-content; }
+.t-card__actions { min-width: 0; margin-left: auto; }
 
 .t-card__body { padding: 18px 20px !important; }
 
-.t-card__title { flex: 1; font-size: 14.5px; font-weight: 650; letter-spacing: -.01em; color: var(--uv-ink); }
+.t-card__title {
+  flex: 1;
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  color: var(--uv-ink);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
 
 .t-card__subtitle { color: var(--uv-muted); font-size: 12.5px; }
 
