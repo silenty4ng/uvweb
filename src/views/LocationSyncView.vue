@@ -338,7 +338,7 @@ onUnmounted(() => stop(true))
 .status-lines p { margin: 0; display: flex; gap: 12px; align-items: baseline; }
 .status-lines span { width: 68px; flex: none; color: var(--uv-muted); }
 .status-lines strong { font-weight: 500; color: var(--uv-text); word-break: break-all; }
-.status-lines strong.err { color: #b42318; }
+.status-lines strong.err { color: var(--uv-error-ink); }
 .locate-empty { padding: 18px 0; }
 .loc-grid {
   display: grid;
@@ -348,7 +348,7 @@ onUnmounted(() => stop(true))
 .loc-value { font-size: 15px; font-weight: 600; color: var(--uv-ink); letter-spacing: -.01em; }
 .loc-dms { margin-top: 2px; font-size: 11.5px; color: var(--uv-muted); }
 .loc-error {
-  margin-top: 12px; padding: 10px 12px; border-radius: 10px;
-  background: #fef2f2; color: #b42318; font-size: 12.5px;
+  margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--uv-error-bg); color: var(--uv-error-ink); font-size: 12.5px;
 }
 </style>

@@ -52,19 +52,20 @@ defineExpose({ scrollToBottom: async () => { await nextTick(); if (body.value) b
 .log-body {
   height: 360px; overflow: auto;
   padding: 12px 14px;
-  background: #0b1220;
-  border-radius: 10px;
-  color: #cbd5e1;
+  background: var(--uv-board);
+  border-radius: 12px;
+  color: var(--uv-board-ink);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .12);
   font-size: 12px; line-height: 1.75;
 }
 .log-line { display: flex; gap: 8px; padding: 1px 0; }
-.log-body.empty { display: flex; align-items: center; justify-content: center; color: #64748b; }
-.log-time { color: #64748b; flex: none; font-variant-numeric: tabular-nums; }
-.log-level { width: 48px; flex: none; font-size: 10.5px; letter-spacing: .04em; color: #94a3b8; }
-.log-line.error .log-level { color: #f87171; }
-.log-line.error span:last-child { color: #fca5a5; }
-.log-line.warn .log-level { color: #fbbf24; }
-.log-line.warn span:last-child { color: #fcd34d; }
-.log-line.ok .log-level { color: #34d399; }
-.log-line.ok span:last-child { color: #a7f3d0; }
+.log-body.empty { display: flex; align-items: center; justify-content: center; color: var(--uv-board-muted); }
+.log-time { color: var(--uv-board-muted); flex: none; font-variant-numeric: tabular-nums; }
+.log-level { width: 48px; flex: none; font-size: 10.5px; letter-spacing: .04em; color: var(--uv-board-muted); }
+.log-line.error .log-level,
+.log-line.error span:last-child { color: var(--uv-board-error); }
+.log-line.warn .log-level,
+.log-line.warn span:last-child { color: var(--uv-board-warn); }
+.log-line.ok .log-level,
+.log-line.ok span:last-child { color: var(--uv-board-ok); }
 </style>

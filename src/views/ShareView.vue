@@ -243,6 +243,6 @@ watch(
 .logo-canvas {
   margin-top: 12px; width: 512px; max-width: 100%;
   image-rendering: pixelated; border: 1px solid var(--uv-line);
-  border-radius: 10px; background: #fff;
+  border-radius: 12px; background: var(--uv-paper);
 }
 </style>

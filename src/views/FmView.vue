@@ -190,13 +190,14 @@ function onConfigChange(key, event) {
 <style scoped>
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
 .slot {
-  border: 1px solid var(--uv-line); border-radius: 12px; padding: 11px 12px;
-  display: grid; gap: 6px; background: #fff;
+  border: 1.5px solid var(--uv-line); border-radius: 14px; padding: 11px 12px;
+  display: grid; gap: 6px; background: var(--uv-paper);
+  box-shadow: 0 2px 0 var(--uv-btn-shadow);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
-.slot:hover { border-color: #cfd8e8; box-shadow: 0 2px 10px rgba(16, 24, 40, .05); }
-.slot.empty { background: #fafbfc; color: var(--uv-faint); }
-.slot.vfo { border-color: #b9cdf7; background: var(--uv-brand-soft); }
+.slot:hover { border-color: rgba(106, 164, 95, .5); box-shadow: 0 3px 0 rgba(106, 164, 95, .18); }
+.slot.empty { background: var(--uv-paper-sunk); color: var(--uv-faint); }
+.slot.vfo { border-color: rgba(106, 164, 95, .45); background: var(--uv-brand-soft); }
 .slot-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--uv-muted); }
 .slot-head .mono { letter-spacing: .04em; }
 .slot strong { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }

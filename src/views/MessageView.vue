@@ -92,9 +92,10 @@ function preview() {
 <style scoped>
 .preview {
   padding: 12px 14px;
-  background: #0b1220;
-  border-radius: 10px;
-  color: #cbd5e1;
+  background: var(--uv-board);
+  border-radius: 12px;
+  color: var(--uv-board-ink);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .12);
   word-break: break-all;
   line-height: 1.85;
   font-size: 12px;

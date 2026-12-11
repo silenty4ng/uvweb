@@ -386,36 +386,36 @@ async function writeLogoData() {
 }
 .scan-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scan-row > * { min-width: 0; }
-.scan-row:hover { background: #fafbfc; }
+.scan-row:hover { background: var(--uv-paper-soft); }
 .scan-members {
   min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 6px;
 }
 .member-chip {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 1px 8px; border-radius: 10px; background: #f2f5f9;
+  padding: 1px 8px; border-radius: 10px; background: var(--uv-paper-sunk);
   font-size: 12px; line-height: 19px; white-space: nowrap; color: var(--uv-ink);
 }
-.member-chip.missing { background: #fdf2f2; color: #c05a5a; }
+.member-chip.missing { background: var(--uv-error-bg); color: var(--uv-error-ink); }
 .member-no { font-size: 11.5px; color: var(--uv-faint); }
 .member-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
 .member-freq { color: var(--uv-muted); }
 .member-empty { font-size: 12px; line-height: 19px; color: var(--uv-faint); }
 .sms-row { grid-template-columns: 36px 1fr; }
 .band-group {
-  border: 1px solid var(--uv-line); border-radius: 12px;
-  padding: 14px; margin-bottom: 12px; background: #fcfcfd;
+  border: 1px dashed var(--uv-line); border-radius: 14px;
+  padding: 14px; margin-bottom: 12px; background: var(--uv-paper-soft);
 }
 .band-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
-.band { display: grid; gap: 6px; border: 1px dashed #dfe3ea; padding: 9px; border-radius: 9px; background: #fff; }
+.band { display: grid; gap: 6px; border: 1px dashed var(--uv-line); padding: 9px; border-radius: 10px; background: var(--uv-paper); }
 .logo-canvas {
   margin-top: 14px; width: 512px; max-width: 100%;
   image-rendering: pixelated; border: 1px solid var(--uv-line);
-  border-radius: 10px; background: #fff;
+  border-radius: 12px; background: var(--uv-paper);
 }
 .logo-canvas.blank {
-  background-color: #fafbfc;
-  background-image: linear-gradient(45deg, #f0f2f5 25%, transparent 25%, transparent 75%, #f0f2f5 75%),
-    linear-gradient(45deg, #f0f2f5 25%, transparent 25%, transparent 75%, #f0f2f5 75%);
+  background-color: var(--uv-paper-sunk);
+  background-image: linear-gradient(45deg, rgba(122, 94, 62, .08) 25%, transparent 25%, transparent 75%, rgba(122, 94, 62, .08) 75%),
+    linear-gradient(45deg, rgba(122, 94, 62, .08) 25%, transparent 25%, transparent 75%, rgba(122, 94, 62, .08) 75%);
   background-size: 16px 16px;
   background-position: 0 0, 8px 8px;
 }

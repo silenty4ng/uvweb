@@ -258,5 +258,5 @@ function importSelected() {
 .grid td:first-child { width: 44px; text-align: center; }
 .grid tbody tr { cursor: pointer; }
 .grid tbody tr.picked td { background: var(--uv-brand-soft); }
-.grid tbody tr.picked:hover td { background: #e4edfe; }
+.grid tbody tr.picked:hover td { background: rgba(106, 164, 95, .22); }
 </style>

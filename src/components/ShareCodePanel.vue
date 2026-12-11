@@ -171,29 +171,29 @@ async function copyLink() {
 .share-panel { display: grid; gap: 12px; }
 .privacy {
   padding: 12px 14px;
-  border: 1px solid var(--uv-line);
-  border-radius: 10px;
-  background: #fafbfc;
+  border: 1px dashed var(--uv-line);
+  border-radius: 12px;
+  background: var(--uv-paper-soft);
   display: grid;
   gap: 6px;
   font-size: 12.5px;
   color: var(--uv-muted);
   line-height: 1.65;
 }
-.privacy-title { font-size: 12.5px; color: var(--uv-ink); }
+.privacy-title { font-size: 12.5px; font-weight: 700; color: var(--uv-ink); }
 .privacy p { margin: 0; }
 .consent { display: flex; align-items: center; gap: 8px; margin-top: 2px; color: var(--uv-text); cursor: pointer; }
 .consent input { width: 15px; height: 15px; accent-color: var(--uv-brand); }
 .code-box {
   display: flex; align-items: baseline; gap: 12px;
   width: 100%; padding: 14px 16px;
-  border: 1px dashed #b9cdf7; border-radius: 12px;
+  border: 1.5px dashed rgba(106, 164, 95, .48); border-radius: 14px;
   background: var(--uv-brand-soft); cursor: pointer;
   text-align: left;
 }
-.code-box strong { font-size: 20px; letter-spacing: .08em; color: var(--uv-brand-strong); }
+.code-box strong { font-size: 20px; letter-spacing: .08em; color: var(--uv-brand-deep); }
 .share-error {
-  padding: 10px 12px; border-radius: 10px;
-  background: #fef2f2; color: #b42318; font-size: 12.5px;
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--uv-error-bg); color: var(--uv-error-ink); font-size: 12.5px;
 }
 </style>

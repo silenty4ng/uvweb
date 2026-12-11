@@ -292,19 +292,19 @@ function startFont() {
 .order-step strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--uv-ink); }
 .order-step p { margin: 3px 0 0; color: var(--uv-muted); font-size: 12.5px; line-height: 1.65; }
 .order-step code {
-  padding: 1px 5px; border-radius: 4px; background: #f1f5f9;
+  padding: 1px 5px; border-radius: 6px; background: var(--uv-code-bg);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px; color: #334155;
+  font-size: 11.5px; color: var(--uv-code-ink);
 }
 .warn-box {
-  padding: 10px 12px; border-radius: 10px;
-  background: #fff7ed; border: 1px solid #fed7aa;
-  color: #9a3412; font-size: 12.5px; line-height: 1.65;
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--uv-warn-bg); border: 1.5px solid var(--uv-warn-line);
+  color: var(--uv-warn-ink); font-size: 12.5px; line-height: 1.65;
 }
 .drop-zone {
   display: grid; gap: 6px; place-items: center;
-  padding: 22px 16px; border: 1.5px dashed #d3d9e2; border-radius: 12px;
-  background: #fbfcfe; text-align: center;
+  padding: 22px 16px; border: 1.5px dashed var(--uv-line); border-radius: 14px;
+  background: var(--uv-paper-soft); text-align: center;
 }
 .drop-zone strong { font-size: 13.5px; font-weight: 600; color: var(--uv-ink); word-break: break-all; }
 .inline-link { color: var(--uv-brand-strong); text-decoration: none; }

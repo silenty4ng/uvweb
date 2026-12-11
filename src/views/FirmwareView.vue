@@ -148,22 +148,22 @@ function start() {
 
 <style scoped>
 .warn-box {
-  padding: 10px 12px; border-radius: 10px;
-  background: #fff7ed; border: 1px solid #fed7aa;
-  color: #9a3412; font-size: 12.5px; line-height: 1.65;
+  padding: 10px 12px; border-radius: 12px;
+  background: var(--uv-warn-bg); border: 1.5px solid var(--uv-warn-line);
+  color: var(--uv-warn-ink); font-size: 12.5px; line-height: 1.65;
 }
 .steps { margin: 0; padding-left: 20px; color: var(--uv-muted); font-size: 12.5px; line-height: 1.8; }
 .steps li + li { margin-top: 4px; }
 .drop-zone {
   display: grid; gap: 6px; place-items: center;
-  padding: 26px 16px; border: 1.5px dashed #d3d9e2; border-radius: 12px;
-  background: #fbfcfe; text-align: center; cursor: pointer;
+  padding: 26px 16px; border: 1.5px dashed var(--uv-line); border-radius: 14px;
+  background: var(--uv-paper-soft); text-align: center; cursor: pointer;
   transition: border-color .15s ease, background .15s ease;
 }
-.drop-zone:hover, .drop-zone.dragging { border-color: #2563eb; background: #f3f7ff; }
+.drop-zone:hover, .drop-zone.dragging { border-color: var(--uv-brand); background: var(--uv-brand-soft); }
 .drop-zone.disabled { cursor: not-allowed; opacity: .6; }
-.drop-zone strong { font-size: 13.5px; font-weight: 600; color: var(--uv-ink); word-break: break-all; }
-.err-text { margin-top: 10px; color: #b42318; font-size: 12.5px; line-height: 1.6; }
+.drop-zone strong { font-size: 13.5px; font-weight: 700; color: var(--uv-ink); word-break: break-all; }
+.err-text { margin-top: 10px; color: var(--uv-error-ink); font-size: 12.5px; line-height: 1.6; }
 .file-meta :deep(.t-descriptions__content) {
   word-break: break-all;
   overflow-wrap: anywhere;

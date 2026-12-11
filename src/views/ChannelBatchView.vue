@@ -304,15 +304,16 @@ function applyPatch(patch) {
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 8px; margin-top: 12px; }
 .chip {
   display: flex; gap: 8px; align-items: center;
-  padding: 9px 11px; border: 1px solid var(--uv-line); border-radius: 10px;
-  background: #fff; font-size: 12.5px; cursor: pointer;
+  padding: 9px 11px; border: 1.5px solid var(--uv-line); border-radius: 12px;
+  background: var(--uv-paper); font-size: 12.5px; cursor: pointer;
+  box-shadow: 0 2px 0 var(--uv-btn-shadow);
   transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
 }
-.chip:hover { border-color: #c9d5ee; background: #fafcff; }
+.chip:hover { border-color: rgba(106, 164, 95, .5); background: var(--uv-paper-soft); }
 .chip.on {
   background: var(--uv-brand-soft);
-  border-color: #b9cdf7;
-  box-shadow: inset 0 0 0 1px #b9cdf7;
+  border-color: rgba(106, 164, 95, .45);
+  box-shadow: inset 0 0 0 1px rgba(106, 164, 95, .35), 0 2px 0 rgba(106, 164, 95, .2);
 }
 .chip input { margin: 0; }
 .chip-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
