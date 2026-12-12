@@ -561,7 +561,6 @@ export default {
     deleteTitle: 'ローカルチャンネルを削除',
     deleteBody: 'このローカルチャンネル設定を削除してもよろしいですか？',
     saved: 'ローカルに保存しました。チャンネルページで機器に書き込んでください',
-    freqRangeErr: '周波数は 25〜76 MHz または 108〜600 MHz の範囲である必要があります',
     invalidIndex: 'チャンネル番号が無効です',
     power: '出力',
     bandwidth: '帯域幅',

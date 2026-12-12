@@ -440,6 +440,22 @@ function encodeTone(type, text) {
   return 0
 }
 
+/** 按 CPS/APK 亚音类型返回标准选项表：1=CTCSS，2/3=DCS，0=关闭 */
+function toneOptionsFor(type) {
+  const t = parseInt(type, 10)
+  if (t === 1) return OPTIONS.ctcss
+  if (t === 2 || t === 3) return OPTIONS.dcs
+  return []
+}
+
+/** 非标准表文本归一到首项，关闭类型归一为空串；避免设置页写入自由文本 */
+function normalizeTone(type, text) {
+  const list = toneOptionsFor(type)
+  if (!list.length) return ''
+  const value = String(text == null ? '' : text).trim()
+  return list.includes(value) ? value : list[0]
+}
+
 function f(label, key, addr, offset, len, kind, extra) {
   return Object.assign({ label, key, addr, offset, len, kind }, extra || {})
 }
@@ -536,12 +552,12 @@ const DTMF_FIELDS = [
   f('自动复位时间[s]', 'autoResetTime', 0x13000, 100, 1, 'option', { options: OPTIONS.num0_60 }),
   f('上线码', 'onLineCode', 0x13000, 136, 16, 'ascii'),
   f('下线码', 'offlineCode', 0x13000, 168, 16, 'ascii'),
-  // CPS CheckItemRang(30, 1000, ...)：四种时间均为 30-1000ms
-  f('预载波[ms]', 'preCarrierTime', 0x13000, 104, 2, 'int', { placeholder: '30-1000' }),
-  f('首码持续时间[ms]', 'firstCarrierTime', 0x13000, 108, 2, 'int', { placeholder: '30-1000' }),
-  f('单码连续时间[ms]', 'singleCarrierTime', 0x13000, 112, 2, 'int', { placeholder: '30-1000' }),
-  f('单码间隔时间[ms]', 'singleCarrierIntervalTime', 0x13000, 116, 2, 'int', { placeholder: '30-1000' }),
-  f('*#持续时间', 'stayTime', 0x13000, 66, 2, 'int', { placeholder: '30-1000 ms' })
+  // CPS CheckItemRang(30, 1000, ...)；APK stayTime 也是 30-1000ms
+  f('预载波[ms]', 'preCarrierTime', 0x13000, 104, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('首码持续时间[ms]', 'firstCarrierTime', 0x13000, 108, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('单码连续时间[ms]', 'singleCarrierTime', 0x13000, 112, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('单码间隔时间[ms]', 'singleCarrierIntervalTime', 0x13000, 116, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('*#持续时间', 'stayTime', 0x13000, 66, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000 ms' })
 ]
 
 /**
@@ -562,7 +578,8 @@ const APRS_FIELDS = [
     min: 0,
     max: 7200
   }),
-  f('信标高度', 'aprsBeaconAlt', 0x1E000, 20, 4, 'int', { placeholder: '0-99999 米' }),
+  // APK K8.json max=99999（PC CPS 允许到 999999，这里按 APK/现有提示取严值）
+  f('信标高度', 'aprsBeaconAlt', 0x1E000, 20, 4, 'int', { min: 0, max: 99999, placeholder: '0-99999 米' }),
   // 固件 0x0800DFBC/0x0800DFD0：+32/+33 按 'N'/'S'、'E'/'W' 字符校验，非字符强制成 N/E。
   // CPS/APK 写的是索引 0/1，设备却存字符；这里按设备格式读写，非字符一律视为未设置。
   f('南北纬', 'aprsLatNs', 0x1E000, 32, 1, 'option', {
@@ -599,12 +616,12 @@ const APRS_FIELDS = [
   f('带宽', 'aprsBandwidth', 0x1E000, 9, 1, 'option', { options: OPTIONS.bandwidth }),
   // APK audible_type：0 无 / 1 模拟亚音 / 2 数字亚音 / 3 反向数字亚音
   f('亚音频类型', 'aprsToneType', 0x1E000, 10, 1, 'option', { options: OPTIONS.audibleType }),
-  // 编码依赖上面的亚音类型（模拟亚音 ×10 / 数字亚音八进制打包），由 decodeSettings 后处理换算
+  // 按亚音类型从 CTCSS/DCS 标准表下拉选择，非表内值由 normalizeTone 归一
   f('发送亚音频', 'aprsTxTone', 0x1E000, 16, 4, 'tone', {
-    toneOf: 'aprsToneType', editableWhen: 'aprsToneType', placeholder: '如 88.5 或 023'
+    toneOf: 'aprsToneType', editableWhen: 'aprsToneType'
   }),
   f('功率', 'aprsTxPower', 0x1E000, 11, 1, 'option', { options: OPTIONS.power }),
-  f('预载波时间', 'aprsPreCarrierTime', 0x1E000, 12, 2, 'int', { placeholder: '30-1000 ms' }),
+  f('预载波时间', 'aprsPreCarrierTime', 0x1E000, 12, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000 ms' }),
   f('路径', 'aprsPath', 0x1E000, 56, 56, 'text', { maxlength: 48, placeholder: '如 WIDE1-1,WIDE2-1' }),
   f('定位信息备注文本', 'aprsText', 0x1E000, 112, 56, 'text', { maxlength: 30 }),
   f('自动回复信息文本', 'aprsAutoReplyText', 0x1E000, 200, 56, 'text', { maxlength: 48 }),
@@ -638,7 +655,7 @@ const APRS_FIELDS = [
  *   128 _5tone_id[8]  152 UpCode[16]  184 DnCode[16]  216 起 _5tone_user_freq[15]
  *   CPS_GEN2_INFO: 56 _5tone_kill[8] 72 _5tone_wakeup[8]
  */
-const USER_FREQ_HINT = { placeholder: '350-3500' }
+const USER_FREQ_HINT = { min: 350, max: 3500, placeholder: '350-3500' }
 
 const TONE5_FIELDS = [
   f('本机ID', 'tone5LocalId', 0x13000, 128, 8, 'ascii', { maxlength: 3 }),
@@ -653,10 +670,10 @@ const TONE5_FIELDS = [
   f('上线码', 'tone5OnLineCode', 0x13000, 152, 16, 'ascii', { maxlength: 14 }),
   f('下线码', 'tone5OfflineCode', 0x13000, 184, 16, 'ascii', { maxlength: 14 }),
   // CPS：carry/first/single_continue 为 30-1000，single_interval 为 0-1000
-  f('预载波[ms]', 'tone5PreCarrierTime', 0x13000, 106, 2, 'int', { placeholder: '30-1000' }),
-  f('首码持续时间[ms]', 'tone5FirstCarrierTime', 0x13000, 110, 2, 'int', { placeholder: '30-1000' }),
-  f('单码连续时间[ms]', 'tone5SingleCarrierTime', 0x13000, 114, 2, 'int', { placeholder: '30-1000' }),
-  f('单码间隔时间[ms]', 'tone5SingleCarrierIntervalTime', 0x13000, 118, 2, 'int', { placeholder: '0-1000' }),
+  f('预载波[ms]', 'tone5PreCarrierTime', 0x13000, 106, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('首码持续时间[ms]', 'tone5FirstCarrierTime', 0x13000, 110, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('单码连续时间[ms]', 'tone5SingleCarrierTime', 0x13000, 114, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000' }),
+  f('单码间隔时间[ms]', 'tone5SingleCarrierIntervalTime', 0x13000, 118, 2, 'int', { min: 0, max: 1000, placeholder: '0-1000' }),
   f('协议标准', 'tone5Protocol', 0x13000, 82, 1, 'option', { options: OPTIONS.protocolStandard }),
   // CPS Util.IsValidRange(_5tone_user_freq[i], 350, 3500)
   f('用户自定义1', 'tone5UserFreq1', 0x13000, 216, 2, 'int', USER_FREQ_HINT),
@@ -854,9 +871,11 @@ function decodeSettings(blocks) {
     if (field.kind === 'tone') toneRaw[field.key] = v
     out[field.key] = v
   })
-  // 亚音值依赖同组的“亚音类型”，等全部字段解完再按类型换算成 88.5 / 023 这类可读文本
+  // 亚音值依赖同组的“亚音类型”，等全部字段解完再按类型换算并归一到标准表
   SETTINGS_FIELDS.forEach(field => {
-    if (field.kind === 'tone') out[field.key] = decodeTone(out[field.toneOf], toneRaw[field.key])
+    if (field.kind === 'tone') {
+      out[field.key] = normalizeTone(out[field.toneOf], decodeTone(out[field.toneOf], toneRaw[field.key]))
+    }
   })
   return out
 }
@@ -876,9 +895,10 @@ function encodeSettings(values, originalBlocks) {
     if (values[field.key] === -1) return
     const dst = out[field.addr]
     if (!dst) return
-    // 亚音值：按同组的“亚音类型”重新打包成 u32
+    // 亚音值：归一到 CTCSS/DCS 标准表后，按同组类型打包成 u32
     if (field.kind === 'tone') {
-      putU32(dst, field.offset, encodeTone(values[field.toneOf], values[field.key]))
+      const type = values[field.toneOf]
+      putU32(dst, field.offset, encodeTone(type, normalizeTone(type, values[field.key])))
       return
     }
     encodeField(dst, field, values[field.key])
@@ -1770,6 +1790,7 @@ module.exports = {
   decodeScan, encodeScan, scanMembersFromChannels, applyScanMembers,
   SCAN_PRIO_CURRENT, SCAN_PRIO_NONE, SCAN_MEMBER_MAX, SCAN_MEMBER_EMPTY,
   decodeChannel, encodeChannel, decorateChannel, decodeChannelName, encodeChannelName, decodeTone, encodeTone,
+  toneOptionsFor, normalizeTone,
   freqToMhz, mhzToRaw, isValidFlag, isValidFlagApk, flagForFreq
 }
 

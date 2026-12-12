@@ -213,7 +213,6 @@ export default {
     deleteTitle: '删除本地信道',
     deleteBody: '确定删除这条本地信道配置吗？',
     saved: '已保存到本地，请到信道页写入设备',
-    freqRangeErr: '频率需在 25–76 MHz 或 108–600 MHz 范围内',
     invalidIndex: '信道序号无效',
     power: '功率',
     bandwidth: '带宽',

@@ -190,3 +190,66 @@ describe('APRS 范围控制', () => {
     assert.strictEqual(K8.decodeSettings({ [K8.ADDR.aprs]: raw }).aprsLatNs, -1)
   })
 })
+
+describe('设置数值范围与亚音选项', () => {
+  it('DTMF/5tone/APRS 范围已落到字段定义', () => {
+    const fields = Object.fromEntries(K8.SETTINGS_FIELDS.map((field) => [field.key, field]))
+    const ranges = {
+      preCarrierTime: [30, 1000],
+      firstCarrierTime: [30, 1000],
+      singleCarrierTime: [30, 1000],
+      singleCarrierIntervalTime: [30, 1000],
+      stayTime: [30, 1000],
+      tone5PreCarrierTime: [30, 1000],
+      tone5FirstCarrierTime: [30, 1000],
+      tone5SingleCarrierTime: [30, 1000],
+      tone5SingleCarrierIntervalTime: [0, 1000],
+      tone5UserFreq1: [350, 3500],
+      tone5UserFreqE: [350, 3500],
+      aprsPreCarrierTime: [30, 1000],
+      aprsBeaconAlt: [0, 99999]
+    }
+    Object.entries(ranges).forEach(([key, [min, max]]) => {
+      assert.strictEqual(fields[key].min, min, `${key}.min`)
+      assert.strictEqual(fields[key].max, max, `${key}.max`)
+    })
+  })
+
+  it('越界值在写入和读回时都钳进 CPS/APK 范围', () => {
+    const blocks = K8.encodeSettings({
+      preCarrierTime: 5,
+      firstCarrierTime: 2000,
+      tone5PreCarrierTime: 5000,
+      tone5SingleCarrierIntervalTime: -3,
+      tone5UserFreq1: 100,
+      tone5UserFreq2: 4000,
+      aprsPreCarrierTime: 7,
+      aprsBeaconAlt: 123456
+    })
+    const values = K8.decodeSettings(blocks)
+    assert.strictEqual(values.preCarrierTime, 30)
+    assert.strictEqual(values.firstCarrierTime, 1000)
+    assert.strictEqual(values.tone5PreCarrierTime, 1000)
+    assert.strictEqual(values.tone5SingleCarrierIntervalTime, 0)
+    assert.strictEqual(values.tone5UserFreq1, 350)
+    assert.strictEqual(values.tone5UserFreq2, 3500)
+    assert.strictEqual(values.aprsPreCarrierTime, 30)
+    assert.strictEqual(values.aprsBeaconAlt, 99999)
+  })
+
+  it('aprsTxTone 只接受 CTCSS/DCS 标准表内的值', () => {
+    assert.deepStrictEqual(K8.toneOptionsFor(1), K8.OPTIONS.ctcss)
+    assert.deepStrictEqual(K8.toneOptionsFor(2), K8.OPTIONS.dcs)
+    assert.deepStrictEqual(K8.toneOptionsFor(3), K8.OPTIONS.dcs)
+    assert.deepStrictEqual(K8.toneOptionsFor(0), [])
+    assert.strictEqual(K8.normalizeTone(0, '88.5'), '')
+    assert.strictEqual(K8.normalizeTone(1, '88.5'), '88.5')
+    assert.strictEqual(K8.normalizeTone(1, '88.6'), K8.OPTIONS.ctcss[0])
+    assert.strictEqual(K8.normalizeTone(2, '999'), K8.OPTIONS.dcs[0])
+
+    const analog = K8.decodeSettings(K8.encodeSettings({ aprsToneType: 1, aprsTxTone: '88.6' }))
+    assert.strictEqual(analog.aprsTxTone, K8.OPTIONS.ctcss[0])
+    const digital = K8.decodeSettings(K8.encodeSettings({ aprsToneType: 2, aprsTxTone: '999' }))
+    assert.strictEqual(digital.aprsTxTone, K8.OPTIONS.dcs[0])
+  })
+})

@@ -558,7 +558,6 @@ export default {
     deleteTitle: '로컬 채널 삭제',
     deleteBody: '이 로컬 채널 설정을 삭제할까요?',
     saved: '로컬에 저장했습니다. 채널 페이지에서 장치에 쓰세요',
-    freqRangeErr: '주파수는 25–76 MHz 또는 108–600 MHz 범위여야 합니다',
     invalidIndex: '채널 번호가 유효하지 않습니다',
     power: '출력',
     bandwidth: '대역폭',

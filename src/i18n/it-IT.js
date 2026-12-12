@@ -560,7 +560,6 @@ export default {
     deleteTitle: 'Elimina canale locale',
     deleteBody: 'Eliminare questa configurazione canale locale?',
     saved: 'Salvato in locale; vai alla pagina canali e clicca "Scrivi dispositivo"',
-    freqRangeErr: 'La frequenza deve essere tra 25–76 MHz o 108–600 MHz',
     invalidIndex: 'Numero canale non valido',
     power: 'Potenza',
     bandwidth: 'Larghezza di banda',

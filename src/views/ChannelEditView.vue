@@ -78,18 +78,9 @@ const derived = computed(() => {
   return { label: dir, diff: (Math.abs(tx - rx) / 100000).toFixed(5) }
 })
 
-function validFrequency(raw) {
-  const mhz = raw / 100000
-  // 与 CPS Util.IsValidFreq 一致：25–76 / 108–600
-  return (mhz >= 25 && mhz <= 76) || (mhz >= 108 && mhz <= 600)
-}
-
 function save() {
   const rxRaw = K8.mhzToRaw(form.rx)
   const txRaw = K8.mhzToRaw(form.tx)
-  if (!validFrequency(rxRaw) || !validFrequency(txRaw)) {
-    return MessagePlugin.error(t('channelEdit.freqRangeErr'))
-  }
   // 保留原有对象里的其他字段（中继来源、备注、scanStart 等），只覆盖表单字段
   const ch = K8.decorateChannel({
     ...(original.value || {}),

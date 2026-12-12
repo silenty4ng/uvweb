@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -139,6 +139,13 @@ async function write() {
 
 function fieldOptions(field) { return field.options || K8.OPTIONS.onOff }
 function fieldDisabled(field) { return !!field.editableWhen && !values[field.editableWhen] }
+function toneOptions(field) { return K8.toneOptionsFor(values[field.toneOf]) }
+
+// 切换亚音类型后，旧类型的值可能不在新表里，立即归一到首项，避免下拉空白或写回自由文本
+watch(() => values.aprsToneType, (type) => {
+  K8.APRS_FIELDS.filter((field) => field.kind === 'tone' && field.toneOf === 'aprsToneType')
+    .forEach((field) => { values[field.key] = K8.normalizeTone(type, values[field.key]) })
+})
 
 /** 优先信道下拉：无 / 每个本地信道 / 当前信道（CPS 用 23130 表示当前信道） */
 function buildPrioOptions(channels) {
@@ -279,6 +286,10 @@ async function writeLogoData() {
             <option :value="0">{{ $t('common.off') }}</option><option :value="1">{{ $t('common.on') }}</option>
           </select>
           <input v-else-if="field.kind === 'int'" v-model.number="values[field.key]" class="input" type="number" :min="field.min" :max="field.max" :disabled="fieldDisabled(field)" />
+          <select v-else-if="field.kind === 'tone'" v-model="values[field.key]" class="input" :disabled="fieldDisabled(field)">
+            <option v-if="!toneOptions(field).length" value="">{{ $t('common.none') }}</option>
+            <option v-for="tone in toneOptions(field)" :key="tone" :value="tone">{{ tl(tone) }}</option>
+          </select>
           <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" :disabled="fieldDisabled(field)" />
         </div>
       </div>

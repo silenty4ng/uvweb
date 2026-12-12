@@ -561,7 +561,6 @@ export default {
     deleteTitle: '刪除本機頻道',
     deleteBody: '確定刪除這條本機頻道設定嗎？',
     saved: '已儲存到本機，請到頻道頁寫入裝置',
-    freqRangeErr: '頻率需在 25–76 MHz 或 108–600 MHz 範圍內',
     invalidIndex: '頻道序號無效',
     power: '功率',
     bandwidth: '頻寬',

@@ -567,7 +567,6 @@ export default {
     deleteTitle: 'Delete local channel',
     deleteBody: 'Delete this local channel configuration?',
     saved: 'Saved locally; go to the channel page and click “Write device”',
-    freqRangeErr: 'Frequency must be within 25–76 MHz or 108–600 MHz',
     invalidIndex: 'Invalid channel number',
     power: 'Power',
     bandwidth: 'Bandwidth',
