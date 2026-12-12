@@ -111,12 +111,16 @@ async function runFont() {
   try {
     const result = await runOnce(
       store.mode,
-      (transport) => font.writeFont(transport, fontParsed.value, {
-        onLog: (message, level) => store.log(message, level)
-      }),
+      async (transport) => {
+        const written = await font.writeFont(transport, fontParsed.value, {
+          onLog: (message, level) => store.log(message, level)
+        })
+        await transport.reboot()
+        return written
+      },
       t('gb18030.opFont', { glyphs: fontParsed.value.glyphs.toLocaleString() })
     )
-    MessagePlugin.success(t('gb18030.fontDone', { kb: (result.fileSize / 1024).toFixed(1) }))
+    MessagePlugin.success(`${t('gb18030.fontDone', { kb: (result.fileSize / 1024).toFixed(1) })}；${t('device.rebootSent')}`)
   } catch (err) {
     MessagePlugin.error(err.message)
   } finally {

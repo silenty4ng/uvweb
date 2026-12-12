@@ -81,11 +81,12 @@ async function read() {
 async function write() {
   if (!channels.value.length) return MessagePlugin.warning(t('channels.emptyLocal'))
   try {
-    await runOnce(store.mode, (transport) => writeChannels(transport, {
-      onBlock: (percent) => store.setProgress(percent)
-    }), t('channels.opWrite'))
+    await runOnce(store.mode, async (transport) => {
+      await writeChannels(transport, { onBlock: (percent) => store.setProgress(percent) })
+      await transport.reboot()
+    }, t('channels.opWrite'))
     refresh()
-    MessagePlugin.success(t('common.writeDone'))
+    MessagePlugin.success(`${t('common.writeDone')}；${t('device.rebootSent')}`)
   } catch (err) { MessagePlugin.error(err.message) }
 }
 

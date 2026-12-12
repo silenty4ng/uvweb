@@ -307,18 +307,18 @@ const OPTIONS = {
   beaconSource: ['GPS', '固定信标', '蓝牙'],
   // APK BeaconSendFormat_Items：0 正常格式、1 Mic-E
   beaconFormat: ['正常格式', 'Mic-E格式'],
-  // APK GenerateFixedLatNsItems / GenerateFixedLonEwItems：0 = N/E、1 = S/W
+  // APK GenerateFixedLatNsItems / GenerateFixedLonEwItems：界面 0 = N/E、1 = S/W；
+  // 设备实际按 ASCII 字符存储（见 aprsLatNs / aprsLonEw 字段的 toStore/fromStore）
   latDirection: ['N', 'S'],
   lonDirection: ['E', 'W'],
   num0_15: numberRangeOptions(0, 15),
   num0_60: numberRangeOptions(0, 60),
   num0_9: numberRangeOptions(0, 9),
-  // CPS GenerateTxIntervalItems()：0..60 逐秒 + 65..360 每5秒；
-  // 但 CPS_APRS_Config.TxInterval 只有一个字节，实际只能存 0..255，所以列表截到 255
+  // CPS_APRS_Config.TxInterval 为 byte，CPS/APK/固件均按 0..60 秒处理；
+  // 固件加载时会把 >60 的值置 0，所以这里只列合法范围
   aprsTxInterval: (function() {
     const list = []
     for (let i = 0; i <= 60; i++) list.push(i + 's')
-    for (let i = 65; i <= 255; i += 5) list.push(i + 's')
     return list
   })(),
   num1_4: numberRangeOptions(1, 4),
@@ -554,19 +554,27 @@ const DTMF_FIELDS = [
 const APRS_FIELDS = [
   // —— 基本 ——
   f('信标源', 'aprsBeaconSource', 0x1E000, 5, 1, 'option', { options: OPTIONS.beaconSource }),
-  // CPS_APRS_Config.TxInterval 为 byte，CPS GenerateTxIntervalItems() 支持 0..60 逐秒 + 65..360 每5秒
-  // 单位是秒（不是分钟），设备存的是秒数本身，65 以后下标和值不再相同，必须换算
-  f('发射间隔', 'aprsTxInterval', 0x1E000, 3, 1, 'option', {
-    options: OPTIONS.aprsTxInterval,
-    toStore: idx => (idx <= 60 ? idx : 65 + (idx - 61) * 5),
-    fromStore: raw => (raw <= 60
-      ? raw
-      : (raw >= 65 && (raw - 65) % 5 === 0 ? 61 + (raw - 65) / 5 : -1))
+  // CPS_APRS_Config.TxInterval 为 byte，CPS/APK/固件均只支持 0..60 秒
+  f('发射间隔', 'aprsTxInterval', 0x1E000, 3, 1, 'option', { options: OPTIONS.aprsTxInterval }),
+  // CPS/APK：0..7200 秒，0 = 关闭；固件加载时会把 >7200 的值置 0
+  f('定时发送', 'aprsTimedTx', 0x1E000, 34, 2, 'int', {
+    placeholder: '0-7200 秒',
+    min: 0,
+    max: 7200
   }),
-  f('定时发送', 'aprsTimedTx', 0x1E000, 34, 2, 'int', { placeholder: '0-7200 秒' }),
   f('信标高度', 'aprsBeaconAlt', 0x1E000, 20, 4, 'int', { placeholder: '0-99999 米' }),
-  f('南北纬', 'aprsLatNs', 0x1E000, 32, 1, 'option', { options: OPTIONS.latDirection }),
-  f('东西经', 'aprsLonEw', 0x1E000, 33, 1, 'option', { options: OPTIONS.lonDirection }),
+  // 固件 0x0800DFBC/0x0800DFD0：+32/+33 按 'N'/'S'、'E'/'W' 字符校验，非字符强制成 N/E。
+  // CPS/APK 写的是索引 0/1，设备却存字符；这里按设备格式读写，非字符一律视为未设置。
+  f('南北纬', 'aprsLatNs', 0x1E000, 32, 1, 'option', {
+    options: OPTIONS.latDirection,
+    toStore: idx => (Number(idx) === 1 ? 0x53 : 0x4E),
+    fromStore: raw => (raw === 0x53 ? 1 : (raw === 0x4E ? 0 : -1))
+  }),
+  f('东西经', 'aprsLonEw', 0x1E000, 33, 1, 'option', {
+    options: OPTIONS.lonDirection,
+    toStore: idx => (Number(idx) === 1 ? 0x57 : 0x45),
+    fromStore: raw => (raw === 0x57 ? 1 : (raw === 0x45 ? 0 : -1))
+  }),
   // 固定信标坐标：u32 = 度分 × 10000（CPS：(double)FixedLat / 10000.0，格式 0000.0000）
   f('纬度', 'aprsLat', 0x1E000, 24, 4, 'int', {
     scale: 10000, decimals: 4, placeholder: '如 3954.0000 = 39°54.0000′'
@@ -768,7 +776,11 @@ function decodeField(block, field) {
       const raw = field.len === 4 ? rdU32(block, o) : (field.len === 2 ? rdU16(block, o) : block[o])
       // scale：设备存的是放大后的整数（10Hz 频率、度分×10000），显示时还原成小数
       if (field.scale) return (raw / field.scale).toFixed(field.decimals == null ? 2 : field.decimals)
-      return raw
+      // min/max：设备/固件只接受该范围，读回时也收进范围内（如定时发送 0..7200）
+      let v = raw
+      if (field.min != null) v = Math.max(field.min, v)
+      if (field.max != null) v = Math.min(field.max, v)
+      return v
     }
     case 'option': {
       const raw = field.len === 2 ? rdU16(block, o) : block[o]
@@ -798,9 +810,12 @@ function encodeField(out, field, value) {
       } else out[o] = value ? 1 : 0
       break
     case 'int': {
-      const v = field.scale
+      let v = field.scale
         ? Math.round((parseFloat(value) || 0) * field.scale) >>> 0
         : (parseInt(value, 10) || 0)
+      // min/max：写入前钳制，避免把固件会判为越界的值（如定时发送 >7200 被置 0）写进去
+      if (field.min != null) v = Math.max(field.min, v)
+      if (field.max != null) v = Math.min(field.max, v)
       if (field.len === 4) putU32(out, o, v)
       else if (field.len === 2) putU16(out, o, v)
       else out[o] = v & 0xFF
@@ -809,7 +824,7 @@ function encodeField(out, field, value) {
     case 'option': {
       // -1 表示设备侧未设置/异值（见 decodeField），保持原字节不动，避免改成 0 或错误映射值
       const idx = parseInt(value, 10)
-      if (!isFinite(idx) || idx < 0) break
+      if (!isFinite(idx) || idx < 0 || (field.options && idx >= field.options.length)) break
       const v = field.toStore ? field.toStore(idx) : idx
       if (field.len === 2) putU16(out, o, v); else out[o] = v & 0xFF
       break

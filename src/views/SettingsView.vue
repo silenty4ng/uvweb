@@ -124,12 +124,16 @@ async function write() {
   }
   try {
     persistLocal()
-    await runOnce(store.mode, (transport) => writeSettings(transport, {
-      contactsDtmf: contactsDtmf.value,
-      contactsTone5: contactsTone5.value,
-      lockFreq: lockFreq.value
-    }), t('settings.opWrite'))
-    MessagePlugin.success(t('settings.writeDone'))
+    await runOnce(store.mode, async (transport) => {
+      await writeSettings(transport, {
+        contactsDtmf: contactsDtmf.value,
+        contactsTone5: contactsTone5.value,
+        lockFreq: lockFreq.value
+      })
+      // 设置写入 flash 后要重启才会重新加载（APRS 信标方向等字段尤其如此）
+      await transport.reboot()
+    }, t('settings.opWrite'))
+    MessagePlugin.success(`${t('settings.writeDone')}；${t('device.rebootSent')}`)
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
@@ -240,9 +244,12 @@ function onLogoFile(event) {
 async function writeLogoData() {
   if (!logoReady.value) return MessagePlugin.warning(t('settings.logoNotRead'))
   try {
-    await runOnce(store.mode, (transport) => writeLogo(transport, logoBits.value), t('settings.opWriteLogo'))
+    await runOnce(store.mode, async (transport) => {
+      await writeLogo(transport, logoBits.value)
+      await transport.reboot()
+    }, t('settings.opWriteLogo'))
     logoInfo.value = t('settings.logoInfoWritten')
-    MessagePlugin.success(t('settings.logoWriteDone'))
+    MessagePlugin.success(`${t('settings.logoWriteDone')}；${t('device.rebootSent')}`)
   } catch (err) { MessagePlugin.error(err.message) }
 }
 </script>
@@ -271,7 +278,7 @@ async function writeLogoData() {
           <select v-else-if="field.kind === 'bool'" v-model.number="values[field.key]" class="input" :disabled="fieldDisabled(field)">
             <option :value="0">{{ $t('common.off') }}</option><option :value="1">{{ $t('common.on') }}</option>
           </select>
-          <input v-else-if="field.kind === 'int'" v-model.number="values[field.key]" class="input" type="number" :disabled="fieldDisabled(field)" />
+          <input v-else-if="field.kind === 'int'" v-model.number="values[field.key]" class="input" type="number" :min="field.min" :max="field.max" :disabled="fieldDisabled(field)" />
           <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" :disabled="fieldDisabled(field)" />
         </div>
       </div>

@@ -126,3 +126,67 @@ describe('扫描列表成员与信道归属', () => {
     assert.deepStrictEqual(list[0].members, [9])
   })
 })
+
+describe('APRS 范围控制', () => {
+  it('发射间隔只允许 0..60，超范围选项不写入', () => {
+    assert.strictEqual(K8.OPTIONS.aprsTxInterval.length, 61)
+    assert.strictEqual(K8.OPTIONS.aprsTxInterval[0], '0s')
+    assert.strictEqual(K8.OPTIONS.aprsTxInterval[60], '60s')
+
+    const original = { [K8.ADDR.aprs]: new Uint8Array(K8.SIZE.aprs) }
+    original[K8.ADDR.aprs][3] = 7
+    const out = K8.encodeSettings({ aprsTxInterval: 65 }, original)
+    assert.strictEqual(out[K8.ADDR.aprs][3], 7)
+
+    const raw = new Uint8Array(K8.SIZE.aprs)
+    raw[3] = 65
+    assert.strictEqual(K8.decodeSettings({ [K8.ADDR.aprs]: raw }).aprsTxInterval, -1)
+  })
+
+  it('定时发送钳制在 0..7200', () => {
+    const high = K8.encodeSettings({ aprsTimedTx: 9999 })
+    const highBlock = high[K8.ADDR.aprs]
+    assert.strictEqual(highBlock[34] | (highBlock[35] << 8), 7200)
+
+    const low = K8.encodeSettings({ aprsTimedTx: -5 })
+    const lowBlock = low[K8.ADDR.aprs]
+    assert.strictEqual(lowBlock[34] | (lowBlock[35] << 8), 0)
+
+    const raw = new Uint8Array(K8.SIZE.aprs)
+    raw[34] = 0xFF
+    raw[35] = 0xFF
+    assert.strictEqual(K8.decodeSettings({ [K8.ADDR.aprs]: raw }).aprsTimedTx, 7200)
+  })
+
+  it('N/S、E/W 按 ASCII 字符读写，索引值视为未设置', () => {
+    const southWest = K8.encodeSettings({ aprsLatNs: 1, aprsLonEw: 1 })
+    assert.strictEqual(southWest[K8.ADDR.aprs][32], 0x53) // S
+    assert.strictEqual(southWest[K8.ADDR.aprs][33], 0x57) // W
+
+    const northEast = K8.encodeSettings({ aprsLatNs: 0, aprsLonEw: 0 })
+    assert.strictEqual(northEast[K8.ADDR.aprs][32], 0x4E) // N
+    assert.strictEqual(northEast[K8.ADDR.aprs][33], 0x45) // E
+
+    const raw = new Uint8Array(K8.SIZE.aprs)
+    raw[32] = 0x53
+    raw[33] = 0x57
+    let decoded = K8.decodeSettings({ [K8.ADDR.aprs]: raw })
+    assert.strictEqual(decoded.aprsLatNs, 1)
+    assert.strictEqual(decoded.aprsLonEw, 1)
+
+    raw[32] = 0x4E
+    raw[33] = 0x45
+    decoded = K8.decodeSettings({ [K8.ADDR.aprs]: raw })
+    assert.strictEqual(decoded.aprsLatNs, 0)
+    assert.strictEqual(decoded.aprsLonEw, 0)
+
+    raw[32] = 0
+    raw[33] = 1
+    decoded = K8.decodeSettings({ [K8.ADDR.aprs]: raw })
+    assert.strictEqual(decoded.aprsLatNs, -1)
+    assert.strictEqual(decoded.aprsLonEw, -1)
+
+    raw[32] = 0xFF
+    assert.strictEqual(K8.decodeSettings({ [K8.ADDR.aprs]: raw }).aprsLatNs, -1)
+  })
+})

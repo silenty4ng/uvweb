@@ -62,8 +62,11 @@ async function read() {
 
 async function write() {
   try {
-    await runOnce(store.mode, (transport) => writeFm(transport), t('fm.opWrite'))
-    MessagePlugin.success(t('fm.writeDone'))
+    await runOnce(store.mode, async (transport) => {
+      await writeFm(transport)
+      await transport.reboot()
+    }, t('fm.opWrite'))
+    MessagePlugin.success(`${t('fm.writeDone')}；${t('device.rebootSent')}`)
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
