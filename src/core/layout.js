@@ -240,8 +240,9 @@ const OPTIONS = {
     '10s', '15s', '20s', '25s', '30s', '背光常开'],
   // APK channel_show_mode_option
   channelDisplay: ['显示信道频率', '显示信道ID', '显示信道名称'],
-  // APK num_0_9（CPS gen_vox_Items 的 off+1..10 用于别的用途，此处以 APK 为准）
-  voxLevel: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+  // CPS gen_vox_Items()：关闭 + 1..10。设备存 vox_lvl = 0..9，显示值 = vox_lvl + 1，
+  // 所以标签从 1 起（开关由 voxSwitch 单独控制，等价于 CPS 的“关闭”项）
+  voxLevel: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
   scanRestore: ['超时恢复', '载波消失恢复', '扫描停止'],
   alarmMode: ['本地告警', '远端告警'],
   repeaterTail: ['关闭', '100', '200', '300', '400', '500', '600', '700', '800', '900', '1000'],
@@ -312,11 +313,12 @@ const OPTIONS = {
   num0_15: numberRangeOptions(0, 15),
   num0_60: numberRangeOptions(0, 60),
   num0_9: numberRangeOptions(0, 9),
-  // CPS GenerateTxIntervalItems()：0..60 逐秒 + 65..360 每5秒
+  // CPS GenerateTxIntervalItems()：0..60 逐秒 + 65..360 每5秒；
+  // 但 CPS_APRS_Config.TxInterval 只有一个字节，实际只能存 0..255，所以列表截到 255
   aprsTxInterval: (function() {
     const list = []
     for (let i = 0; i <= 60; i++) list.push(i + 's')
-    for (let i = 65; i <= 360; i += 5) list.push(i + 's')
+    for (let i = 65; i <= 255; i += 5) list.push(i + 's')
     return list
   })(),
   num1_4: numberRangeOptions(1, 4),
@@ -457,7 +459,13 @@ const GENERAL_FIELDS = [
   f('语言配置', 'languageConfig', 0x13000, 35, 1, 'option', { options: OPTIONS.language }),
   f('静噪', 'noiseFloor', 0x13000, 1, 1, 'option', { options: OPTIONS.num0_9 }),
   f('NOAA搜台', 'noaaSearch', 0x13000, 3, 1, 'option', { options: OPTIONS.noaaSearch }),
-  f('对频超时时长[秒]', 'genFreqTot', 0x13000, 45, 1, 'option', { options: OPTIONS.genFreqTot }),
+  // CPS：match_tot 存的是秒数本身（IsValidRange(match_tot, 8, 32)），不是下拉下标，
+  // 所以 8..32 要减去 8 才是下标；否则 8 会显示成 16、32 直接越界成“未设置”
+  f('对频超时时长[秒]', 'genFreqTot', 0x13000, 45, 1, 'option', {
+    options: OPTIONS.genFreqTot,
+    toStore: idx => idx + 8,
+    fromStore: raw => (raw < 8 || raw > 32 ? -1 : raw - 8)
+  }),
   f('发射限时[分钟]', 'transmitLimitTime', 0x13000, 2, 1, 'option', { options: OPTIONS.transmitLimit }),
   f('界面复位[s]', 'brightness', 0x13000, 41, 1, 'option', {
     options: OPTIONS.screenReset,
@@ -547,8 +555,14 @@ const APRS_FIELDS = [
   // —— 基本 ——
   f('信标源', 'aprsBeaconSource', 0x1E000, 5, 1, 'option', { options: OPTIONS.beaconSource }),
   // CPS_APRS_Config.TxInterval 为 byte，CPS GenerateTxIntervalItems() 支持 0..60 逐秒 + 65..360 每5秒
-  // 单位是秒（不是分钟），APK 的 num_0_60 只覆盖前 61 项，这里用专用选项覆盖完整范围
-  f('发射间隔', 'aprsTxInterval', 0x1E000, 3, 1, 'option', { options: OPTIONS.aprsTxInterval }),
+  // 单位是秒（不是分钟），设备存的是秒数本身，65 以后下标和值不再相同，必须换算
+  f('发射间隔', 'aprsTxInterval', 0x1E000, 3, 1, 'option', {
+    options: OPTIONS.aprsTxInterval,
+    toStore: idx => (idx <= 60 ? idx : 65 + (idx - 61) * 5),
+    fromStore: raw => (raw <= 60
+      ? raw
+      : (raw >= 65 && (raw - 65) % 5 === 0 ? 61 + (raw - 65) / 5 : -1))
+  }),
   f('定时发送', 'aprsTimedTx', 0x1E000, 34, 2, 'int', { placeholder: '0-7200 秒' }),
   f('信标高度', 'aprsBeaconAlt', 0x1E000, 20, 4, 'int', { placeholder: '0-99999 米' }),
   f('南北纬', 'aprsLatNs', 0x1E000, 32, 1, 'option', { options: OPTIONS.latDirection }),
@@ -662,7 +676,12 @@ const TONE5_FIELDS = [
 const HIDE_FIELDS = [
   f('摇毙', 'hideShake', 0x19000, 2, 1, 'bool'),
   f('加密通话', 'hideEncryptCall', 0x19000, 3, 1, 'bool'),
-  f('空口写频发送次数', 'hideAirCpsRetry', 0x19000, 1, 1, 'option', { options: OPTIONS.num1_4 }),
+  // CPS：air_cps_retry 存的是次数本身（numericUpDown1 最小 1、最大 4），不是下标
+  f('空口写频发送次数', 'hideAirCpsRetry', 0x19000, 1, 1, 'option', {
+    options: OPTIONS.num1_4,
+    toStore: idx => idx + 1,
+    fromStore: raw => (raw < 1 || raw > 4 ? -1 : raw - 1)
+  }),
   f('锁频标志', 'hideLockFreqFlag', 0x19000, 8, 1, 'bool'),
   f('锁频方案', 'hideLockFreqScheme', 0x19000, 9, 1, 'option', { options: OPTIONS.lockScheme }),
   f('信道重配置', 'hideChannelReconfig', 0x19000, 10, 1, 'option', { options: OPTIONS.channelReconfig }),

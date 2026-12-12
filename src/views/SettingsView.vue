@@ -271,8 +271,8 @@ async function writeLogoData() {
           <select v-else-if="field.kind === 'bool'" v-model.number="values[field.key]" class="input" :disabled="fieldDisabled(field)">
             <option :value="0">{{ $t('common.off') }}</option><option :value="1">{{ $t('common.on') }}</option>
           </select>
-          <input v-else-if="field.kind === 'int'" v-model.number="values[field.key]" class="input" type="number" />
-          <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" />
+          <input v-else-if="field.kind === 'int'" v-model.number="values[field.key]" class="input" type="number" :disabled="fieldDisabled(field)" />
+          <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" :disabled="fieldDisabled(field)" />
         </div>
       </div>
     </t-card>
