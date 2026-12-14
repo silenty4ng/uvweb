@@ -623,8 +623,9 @@ const APRS_FIELDS = [
   f('功率', 'aprsTxPower', 0x1E000, 11, 1, 'option', { options: OPTIONS.power }),
   f('预载波时间', 'aprsPreCarrierTime', 0x1E000, 12, 2, 'int', { min: 30, max: 1000, placeholder: '30-1000 ms' }),
   f('路径', 'aprsPath', 0x1E000, 56, 56, 'text', { maxlength: 48, placeholder: '如 WIDE1-1,WIDE2-1' }),
-  f('定位信息备注文本', 'aprsText', 0x1E000, 112, 56, 'text', { maxlength: 30 }),
-  f('自动回复信息文本', 'aprsAutoReplyText', 0x1E000, 200, 56, 'text', { maxlength: 48 }),
+  // enc: 该文本字段支持选择字符编码方案（ASCII/GB18030/UTF-8），见设置页 onFieldEnc
+  f('定位信息备注文本', 'aprsText', 0x1E000, 112, 56, 'text', { maxlength: 30, enc: true }),
+  f('自动回复信息文本', 'aprsAutoReplyText', 0x1E000, 200, 56, 'text', { maxlength: 48, enc: true }),
 
   // —— 模拟频率 1-8：u32，单位 10Hz（CPS：(double)TxFrequencies[i] / 100000.0）——
   f('频率1', 'aprsFreq1', 0x1E000, 168, 4, 'int', { scale: 100000, decimals: 5, placeholder: 'MHz' }),
@@ -773,16 +774,24 @@ function writeAscii(out, offset, len, value) {
   }
 }
 
-function decodeText(bytes, offset, len) {
+/**
+ * 定长文本字段编解码。enc 为字符编码方案：
+ *   'ascii'（仅可打印字符）| 'gb18030'（默认，与手台/CPS 一致）| 'utf-8'
+ */
+function decodeText(bytes, offset, len, enc) {
+  if (enc === 'ascii') return readAscii(bytes, offset, len)
+  if (enc === 'utf-8') return GB.decodeUtf8Bytes(bytes, offset, len)
   // 手台/CPS 的中文名称用内置 GB18030-2022 L1 码表编解码
   return GB.decodeBytes(bytes, offset, len)
 }
 
-function encodeText(out, offset, len, value) {
+function encodeText(out, offset, len, value, enc) {
+  if (enc === 'ascii') return writeAscii(out, offset, len, value)
+  if (enc === 'utf-8') return GB.writeUtf8Bytes(out, offset, len, String(value == null ? '' : value))
   GB.writeBytes(out, offset, len, String(value == null ? '' : value))
 }
 
-function decodeField(block, field) {
+function decodeField(block, field, enc) {
   const o = field.offset
   switch (field.kind) {
     case 'bool':
@@ -810,14 +819,14 @@ function decodeField(block, field) {
       return decodePassword(block.slice(o, o + field.len))
     }
     case 'ascii': return readAscii(block, o, field.len)
-    case 'text': return decodeText(block, o, field.len)
+    case 'text': return decodeText(block, o, field.len, enc)
     // 亚音值：原始 u32，由 decodeSettings 拿到同组的“亚音类型”后再换算
     case 'tone': return rdU32(block, o)
     default: return ''
   }
 }
 
-function encodeField(out, field, value) {
+function encodeField(out, field, value, enc) {
   const o = field.offset
   switch (field.kind) {
     case 'bool':
@@ -855,7 +864,7 @@ function encodeField(out, field, value) {
       break
     }
     case 'ascii': writeAscii(out, o, field.len, value); break
-    case 'text': encodeText(out, o, field.len, value); break
+    case 'text': encodeText(out, o, field.len, value, enc); break
   }
 }
 
@@ -863,11 +872,16 @@ function blockFor(blocks, addr) {
   return blocks && blocks[addr] ? blocks[addr] : new Uint8Array(0)
 }
 
-function decodeSettings(blocks) {
+/**
+ * 解码全部设置字段。encodings 为可选的字符编码方案表：
+ * { [fieldKey]: 'ascii' | 'gb18030' | 'utf-8' }，仅对标记 enc 的文本字段生效。
+ */
+function decodeSettings(blocks, encodings) {
   const out = {}
   const toneRaw = {}
   SETTINGS_FIELDS.forEach(field => {
-    const v = decodeField(blockFor(blocks, field.addr), field)
+    const enc = encodings && encodings[field.key]
+    const v = decodeField(blockFor(blocks, field.addr), field, enc)
     if (field.kind === 'tone') toneRaw[field.key] = v
     out[field.key] = v
   })
@@ -880,8 +894,8 @@ function decodeSettings(blocks) {
   return out
 }
 
-/** 基于原始块修改，保留未定义字节 */
-function encodeSettings(values, originalBlocks) {
+/** 基于原始块修改，保留未定义字节。encodings 含义同 decodeSettings */
+function encodeSettings(values, originalBlocks, encodings) {
   const out = {}
   SETTINGS_BLOCKS.forEach(b => {
     const src = blockFor(originalBlocks, b.addr)
@@ -901,7 +915,7 @@ function encodeSettings(values, originalBlocks) {
       putU32(dst, field.offset, encodeTone(type, normalizeTone(type, values[field.key])))
       return
     }
-    encodeField(dst, field, values[field.key])
+    encodeField(dst, field, values[field.key], encodings && encodings[field.key])
   })
   return out
 }
@@ -1030,14 +1044,14 @@ const PRE_MSG = {
   textLen: 48
 }
 
-function decodePreMessages(raw) {
+function decodePreMessages(raw, enc) {
   const b = raw instanceof Uint8Array ? raw : new Uint8Array(raw || [])
   const out = []
   for (let i = 0; i < PRE_MSG.count; i++) {
     const o = i * PRE_MSG.size
     if (o + PRE_MSG.size > b.length) break
     const idx = rdU32(b, o)
-    const text = decodeText(b, o + PRE_MSG.textOffset, PRE_MSG.textLen)
+    const text = decodeText(b, o + PRE_MSG.textOffset, PRE_MSG.textLen, enc)
     out.push({
       slot: i,
       idx,
@@ -1054,7 +1068,7 @@ function decodePreMessages(raw) {
  * 编码预设短信。只重写文本有变化的槽位；原本未使用（idx >= 64）
  * 且现在填了文本的槽位，才补写 idx = slot，其余字节一律保留。
  */
-function encodePreMessages(list, original) {
+function encodePreMessages(list, original, enc) {
   // 没有原始块就不写：否则会把整片短信区（64×256B）刷成 0x00
   if (!original || !original.length) return null
   const out = new Uint8Array(PRE_MSG.count * PRE_MSG.size)
@@ -1065,8 +1079,8 @@ function encodePreMessages(list, original) {
     if (!(slot >= 0 && slot < PRE_MSG.count)) return
     const o = slot * PRE_MSG.size
     const next = item.text == null ? '' : String(item.text)
-    if (next === decodeText(out, o + PRE_MSG.textOffset, PRE_MSG.textLen)) return
-    encodeText(out, o + PRE_MSG.textOffset, PRE_MSG.textLen, next)
+    if (next === decodeText(out, o + PRE_MSG.textOffset, PRE_MSG.textLen, enc)) return
+    encodeText(out, o + PRE_MSG.textOffset, PRE_MSG.textLen, next, enc)
     if (next) putU32(out, o, slot)
   })
   return out
@@ -1781,7 +1795,7 @@ module.exports = {
   PRE_MSG, decodePreMessages, encodePreMessages,
   GENERAL_FIELDS, KEYBOARD_FIELDS, DTMF_FIELDS, TONE5_FIELDS, APRS_FIELDS, HIDE_FIELDS,
   SETTINGS_FIELDS,
-  decodeSettings, encodeSettings,
+  decodeSettings, encodeSettings, decodeField, encodeField,
   PASSWORD_LENGTH, normalizePassword, checkPassword, decodePassword,
   decodeContacts, encodeContacts,
   LOCK_FLAG_MAGIC, LOCK_BANDS, decodeLockFreq, encodeLockFreq,

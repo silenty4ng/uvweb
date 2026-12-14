@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores'
 import TransportSwitch from '../components/TransportSwitch.vue'
@@ -14,6 +14,12 @@ import { tl } from '../i18n'
 
 const { t } = useI18n()
 const store = useAppStore()
+/** 文本字符编码方案选项（与原小程序一致：ASCII 默认） */
+const ENC_OPTIONS = [
+  { value: 'ascii', label: 'ASCII' },
+  { value: 'gb18030', label: 'GB18030' },
+  { value: 'utf-8', label: 'UTF-8' }
+]
 const allTabs = [
   { key: 'general', labelKey: 'settings.tabGeneral' },
   { key: 'keyboard', labelKey: 'settings.tabKeyboard' },
@@ -32,6 +38,9 @@ const tabs = ref(advanced.visibleTabs(allTabs))
 const active = ref('general')
 const tabItems = computed(() => tabs.value.map((tab) => ({ key: tab.key, label: t(tab.labelKey) })))
 const values = reactive({})
+// 文本字符编码方案：APRS 两个字段与预设短信各自可选 ASCII/GB18030/UTF-8；
+// 未读取过配置时也允许预选，选择存在 session 顶层，读取后仍生效
+const textEncodings = reactive(Object.assign({}, session.DEFAULT_TEXT_ENCODINGS))
 const scan = ref([])
 const prioOptions = ref([])
 const sms = ref([])
@@ -61,6 +70,8 @@ const currentFields = computed(() => (fieldMap[active.value] || []).filter((fiel
 function refresh() {
   const state = session.getSession()
   const settings = state.settings
+  // 编码方案跟随缓存；旧缓存没有该字段时用默认值（session 顶层预选兜底）
+  Object.assign(textEncodings, session.DEFAULT_TEXT_ENCODINGS, state.textEncodings || {})
   // 开机图片独立于设置缓存，未读取设置时也要能回填预览
   const bits = state.logo?.bits
   if (bits) {
@@ -82,12 +93,26 @@ function refresh() {
     members: channelsRead.value && derived && derived[i] ? derived[i].slice() : []
   }))
   sms.value = (settings.sms || []).map((item) => ({ ...item }))
-  contactsDtmf.value = K8.decodeContacts(settings.blocks?.[K8.ADDR.dtmfContact] || [], K8.TABLES.dtmfContact.count)
-  contactsTone5.value = K8.decodeContacts(settings.blocks?.[K8.ADDR.tone5Contact] || [], K8.TABLES.tone5Contact.count)
-  lockFreq.value = K8.decodeLockFreq(settings.blocks?.[K8.ADDR.lockFreq] || [], K8.TABLES.lockFreq.count)
+  // 联系人/锁频表：优先用 persistEdits 持久化的编辑结果，没有才从原始块解出
+  contactsDtmf.value = settings.contactsDtmf?.length
+    ? settings.contactsDtmf.map((item) => ({ ...item }))
+    : K8.decodeContacts(settings.blocks?.[K8.ADDR.dtmfContact] || [], K8.TABLES.dtmfContact.count)
+  contactsTone5.value = settings.contactsTone5?.length
+    ? settings.contactsTone5.map((item) => ({ ...item }))
+    : K8.decodeContacts(settings.blocks?.[K8.ADDR.tone5Contact] || [], K8.TABLES.tone5Contact.count)
+  lockFreq.value = settings.lockFreq?.length
+    ? settings.lockFreq.map((item) => ({ ...item }))
+    : K8.decodeLockFreq(settings.blocks?.[K8.ADDR.lockFreq] || [], K8.TABLES.lockFreq.count)
   nextTick(drawLogo)
 }
-onMounted(refresh)
+onMounted(() => {
+  refresh()
+  window.addEventListener('beforeunload', flushPersist)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', flushPersist)
+  flushPersist()
+})
 
 function selectTab(key) {
   if (!advanced.isTabAllowed(key)) return MessagePlugin.warning(t('settings.lockHint'))
@@ -97,23 +122,58 @@ function selectTab(key) {
 
 async function read() {
   try {
+    // 编码预选先落盘，readSettings 才能按预选方案解码
+    flushPersist()
     await runOnce(store.mode, (transport) => readSettings(transport), t('settings.opRead'))
     refresh()
     MessagePlugin.success(t('settings.readDone'))
   } catch (err) { MessagePlugin.error(err.message) }
 }
 
-function persistLocal() {
+/**
+ * 编辑即持久化：任何可编辑状态（字段值/扫描表/短信/联系人/锁频/字符编码方案）
+ * 一有修改就并入 session。与小程序 persistEdits 同一策略，避免改完没写入设备
+ * 就离开页面导致编辑丢失。session.set 内部同步落盘，这里加 250ms 去抖减轻频繁写。
+ */
+let persistTimer = 0
+function persistEdits() {
   const state = session.getSession()
-  if (!state.settings) throw new Error(t('settings.notRead'))
+  if (!state.settings) {
+    // 尚未读取过配置时只持久化编码方案预选；不能凭空创建 settings，
+    // 否则下次进入会被当成已缓存数据（loaded=true）写空块到手台
+    session.set({ textEncodings: JSON.parse(JSON.stringify(textEncodings)) })
+    return
+  }
   session.set({
+    textEncodings: JSON.parse(JSON.stringify(textEncodings)),
     settings: Object.assign({}, state.settings, {
       values: JSON.parse(JSON.stringify(values)),
       scan: scan.value,
-      sms: sms.value
+      sms: sms.value,
+      contactsDtmf: contactsDtmf.value,
+      contactsTone5: contactsTone5.value,
+      lockFreq: lockFreq.value
     })
   })
 }
+
+function schedulePersist() {
+  if (persistTimer) clearTimeout(persistTimer)
+  persistTimer = setTimeout(() => { persistTimer = 0; persistEdits() }, 250)
+}
+
+/** 离开页面前把挂起的编辑立即落盘 */
+function flushPersist() {
+  if (persistTimer) { clearTimeout(persistTimer); persistTimer = 0; persistEdits() }
+}
+
+// 深度监听所有可编辑状态，任一变化即触发持久化；refresh 回填数据时也会触发，
+// 但写入的是同一份数据，无副作用。
+watch(
+  [values, textEncodings, scan, sms, contactsDtmf, contactsTone5, lockFreq],
+  schedulePersist,
+  { deep: true }
+)
 
 async function write() {
   if (!loaded.value) return MessagePlugin.warning(t('settings.notRead'))
@@ -123,7 +183,7 @@ async function write() {
     return MessagePlugin.error(t('settings.passwordMismatch'))
   }
   try {
-    persistLocal()
+    flushPersist()
     await runOnce(store.mode, async (transport) => {
       await writeSettings(transport, {
         contactsDtmf: contactsDtmf.value,
@@ -140,6 +200,55 @@ async function write() {
 function fieldOptions(field) { return field.options || K8.OPTIONS.onOff }
 function fieldDisabled(field) { return !!field.editableWhen && !values[field.editableWhen] }
 function toneOptions(field) { return K8.toneOptionsFor(values[field.toneOf]) }
+
+/**
+ * 切换某一文本字段的编码：按旧编码转字节、再用新编码解回，保留用户已写内容。
+ * 未读取过配置时只做预选（values 里没有该值），读取后按预选编码解码。
+ */
+function setFieldEncoding(key, enc) {
+  const oldEnc = textEncodings[key]
+  if (oldEnc === enc) return
+  const field = K8.SETTINGS_FIELDS.find((item) => item.key === key)
+  if (field && Object.prototype.hasOwnProperty.call(values, key)) {
+    const tmp = new Uint8Array(field.offset + field.len)
+    K8.encodeField(tmp, field, values[key] == null ? '' : String(values[key]), oldEnc)
+    values[key] = K8.decodeField(tmp, field, enc)
+  }
+  textEncodings[key] = enc
+}
+
+/** 同步卡片里的编码预选：未读取配置时只记录，读取后 setFieldEncoding 会重解码已读值 */
+function onPreselectEnc(key, event) { setFieldEncoding(key, event.target.value) }
+
+/** ASCII 模式的文本字段输入时剔除非可打印字符，避免写入手台后变成 '?' */
+function onFieldEncInput(field, event) {
+  let value = event.target.value == null ? '' : String(event.target.value)
+  if (textEncodings[field.key] === 'ascii') value = value.replace(/[^\x20-\x7E]/g, '')
+  values[field.key] = value
+  if (event.target.value !== value) event.target.value = value
+}
+
+/** 预设短信切换编码：整表按旧编码转回原始块，再用新编码解出 */
+function onSmsEncChange(event) {
+  const enc = event.target.value
+  const oldEnc = textEncodings.preMsg
+  if (oldEnc === enc) return
+  const settings = session.getSession().settings
+  if (settings?.smsRaw && settings.smsRaw.length) {
+    const raw = K8.encodePreMessages(sms.value, settings.smsRaw, oldEnc)
+    if (raw) sms.value = K8.decodePreMessages(raw, enc)
+  }
+  textEncodings.preMsg = enc
+}
+
+/** 短信输入：ASCII 模式剔除非法字符，并即时更新 used 状态（占位符不用切页才消失） */
+function onSmsInput(item, event) {
+  let value = event.target.value == null ? '' : String(event.target.value)
+  if (textEncodings.preMsg === 'ascii') value = value.replace(/[^\x20-\x7E]/g, '')
+  item.text = value
+  item.used = !!value
+  if (event.target.value !== value) event.target.value = value
+}
 
 // 切换亚音类型后，旧类型的值可能不在新表里，立即归一到首项，避免下拉空白或写回自由文本
 watch(() => values.aprsToneType, (type) => {
@@ -271,6 +380,23 @@ async function writeLogoData() {
         <span class="muted">{{ loaded ? $t('settings.statusReady') : $t('settings.statusNotRead') }}</span>
       </t-space>
       <p class="tips">{{ $t('settings.tip') }}</p>
+      <!-- 未读取配置时也可预选编码：读取后按预选方案解码，中文设备需先选 GB18030/UTF-8 -->
+      <div class="preselect-row">
+        <span class="tips">{{ $t('settings.encodingPreselect') }}</span>
+        <label class="field-label">{{ $t('settings.encodingAprsText') }}</label>
+        <select class="input enc-select" :value="textEncodings.aprsText" @change="onPreselectEnc('aprsText', $event)">
+          <option v-for="opt in ENC_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+        <label class="field-label">{{ $t('settings.encodingAutoReply') }}</label>
+        <select class="input enc-select" :value="textEncodings.aprsAutoReplyText" @change="onPreselectEnc('aprsAutoReplyText', $event)">
+          <option v-for="opt in ENC_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+        <label class="field-label">{{ $t('settings.encodingPreMsg') }}</label>
+        <!-- 预设短信不在 SETTINGS_FIELDS 里，必须走 onSmsEncChange 才能重解码已读列表 -->
+        <select class="input enc-select" :value="textEncodings.preMsg" @change="onSmsEncChange">
+          <option v-for="opt in ENC_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+      </div>
       <LgTabs :items="tabItems" :model-value="active" @update:model-value="selectTab" style="margin-top: 18px" />
     </t-card>
 
@@ -290,6 +416,7 @@ async function writeLogoData() {
             <option v-if="!toneOptions(field).length" value="">{{ $t('common.none') }}</option>
             <option v-for="tone in toneOptions(field)" :key="tone" :value="tone">{{ tl(tone) }}</option>
           </select>
+          <input v-else-if="field.enc" :value="values[field.key]" @input="onFieldEncInput(field, $event)" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" :disabled="fieldDisabled(field)" />
           <input v-else v-model="values[field.key]" class="input" :maxlength="field.maxlength" :placeholder="tl(field.placeholder || '')" :disabled="fieldDisabled(field)" />
         </div>
       </div>
@@ -358,10 +485,11 @@ async function writeLogoData() {
     </t-card>
 
     <t-card v-if="loaded && active === 'sms'" :title="$t('settings.preMsgTitle')">
+      <p class="tips">{{ $t('settings.preMsgHint') }}</p>
       <div class="sms-list">
         <div v-for="item in sms" :key="item.slot" class="sms-row">
           <span class="mono">{{ String(item.slot + 1).padStart(2, '0') }}</span>
-          <input v-model="item.text" class="input" maxlength="48" :placeholder="item.used ? '' : $t('settings.preMsgPlaceholder')" />
+          <input :value="item.text" @input="onSmsInput(item, $event)" class="input" maxlength="48" :placeholder="item.used ? '' : $t('settings.preMsgPlaceholder')" />
         </div>
       </div>
     </t-card>
@@ -419,6 +547,13 @@ async function writeLogoData() {
 .member-freq { color: var(--uv-muted); }
 .member-empty { font-size: 12px; line-height: 19px; color: var(--uv-faint); }
 .sms-row { grid-template-columns: 36px 1fr; }
+.enc-select { width: auto; min-width: 96px; }
+.preselect-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px;
+  padding: 10px 12px; border-radius: 10px; background: var(--uv-paper-soft);
+}
+.preselect-row .tips { width: 100%; margin: 0; }
+.preselect-row .field-label { margin: 0; }
 .band-group {
   border: 1px dashed var(--uv-line); border-radius: 14px;
   padding: 14px; margin-bottom: 12px; background: var(--uv-paper-soft);

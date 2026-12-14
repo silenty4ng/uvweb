@@ -8,6 +8,7 @@
  * 发送时把返回的字节交给 ble.sendAprsPacket()。
  */
 import P from './protocol.js'
+import GB from './gb18030.js'
 
 const module = { exports: {} }
 const exports = module.exports
@@ -84,7 +85,8 @@ function prepareAprsMessage(addressee, message) {
 
 /**
  * 构造完整 APRS 帧
- * @param {Object} opts { addressee, to, toSsid, path, from, fromSsid, message }
+ * @param {Object} opts { addressee, to, toSsid, path, from, fromSsid, message, encoding }
+ *   encoding: 'ascii'（默认，仅可打印字符）| 'gb18030' | 'utf-8'，正文按所选编码转字节后入帧
  * @returns {Uint8Array} AX.25 帧字节
  */
 function buildMessage(opts) {
@@ -100,7 +102,19 @@ function buildMessage(opts) {
   if (!PRINTABLE_PATTERN.test(path)) throw new Error('路径只能包含可打印 ASCII 字符')
 
   const text = String(o.message == null ? '' : o.message)
-  if (!PRINTABLE_PATTERN.test(text)) throw new Error('消息内容只能包含可打印 ASCII 字符')
+  const encoding = o.encoding === 'utf-8' || o.encoding === 'gb18030' ? o.encoding : 'ascii'
+  // 先过滤 APRS 保留字符（| ~ {），再按所选编码转字节
+  let filtered = ''
+  for (const ch of text) {
+    if ('|~{'.indexOf(ch) < 0) filtered += ch
+  }
+  let textBytes = null
+  if (encoding !== 'ascii') {
+    textBytes = encoding === 'utf-8' ? GB.encodeUtf8String(filtered) : GB.encodeString(filtered)
+    if (textBytes.length > 67) throw new Error('正文编码后超过 67 字节，请缩短正文')
+  } else if (!PRINTABLE_PATTERN.test(filtered)) {
+    throw new Error('消息内容只能包含可打印 ASCII 字符，可在「字符编码方案」选择 GB18030 或 UTF-8')
+  }
 
   const payload = prepareAprsMessage(addressee, text)
   const tokens = splitPath(path)
@@ -114,7 +128,16 @@ function buildMessage(opts) {
   body[6] |= 0x80
 
   body.push(0x03, 0xF0)
-  for (const ch of payload) body.push(ch.charCodeAt(0))
+  if (textBytes) {
+    // 字符编码方案：地址段仍为 ASCII，正文写入编码后的原始字节（格式同 ":ADDRESSEE:TEXT"）
+    body.push(0x3A)
+    const addrStr = formatAddressee(addressee)
+    for (let i = 0; i < addrStr.length; i++) body.push(addrStr.charCodeAt(i))
+    body.push(0x3A)
+    textBytes.forEach(b => body.push(b))
+  } else {
+    for (const ch of payload) body.push(ch.charCodeAt(0))
+  }
 
   const frame = Uint8Array.from(body)
   const crc = P.crc16Ccitt(frame)

@@ -9,9 +9,15 @@ import aprs from '../core/aprs.js'
 const { t } = useI18n()
 const store = useAppStore()
 const DRAFT_KEY = 'uvk10p-aprs-draft'
+/** 正文字符编码方案：ascii（默认，仅可打印字符）/ gb18030 / utf-8 */
+const ENC_OPTIONS = [
+  { value: 'ascii', label: 'ASCII' },
+  { value: 'gb18030', label: 'GB18030' },
+  { value: 'utf-8', label: 'UTF-8' }
+]
 const form = reactive({
   destCall: 'APRS', destSsid: '0', srcCall: '', srcSsid: '0',
-  addressee: '', path: 'WIDE1-1,WIDE2-1', message: ''
+  addressee: '', path: 'WIDE1-1,WIDE2-1', message: '', encoding: 'ascii'
 })
 const packetHex = ref('')
 
@@ -20,6 +26,7 @@ onMounted(() => {
     const raw = localStorage.getItem(DRAFT_KEY)
     if (raw) Object.assign(form, JSON.parse(raw))
   } catch (e) {}
+  if (!ENC_OPTIONS.some((opt) => opt.value === form.encoding)) form.encoding = 'ascii'
 })
 
 function saveDraft() {
@@ -34,7 +41,8 @@ function build() {
     fromSsid: Number(form.srcSsid),
     addressee: form.addressee,
     path: form.path,
-    message: form.message
+    message: form.message,
+    encoding: form.encoding
   })
   packetHex.value = aprs.hex(packet)
   return packet
@@ -72,7 +80,12 @@ function preview() {
           <div><label class="field-label">{{ $t('aprs.sourceSsid') }}</label><input v-model="form.srcSsid" class="input" type="number" min="0" max="15" /></div>
           <div><label class="field-label">{{ $t('aprs.recipient') }}</label><input v-model="form.addressee" class="input" placeholder="BG1YYY" /></div>
           <div><label class="field-label">{{ $t('aprs.path') }}</label><input v-model="form.path" class="input" placeholder="WIDE1-1,WIDE2-1" /></div>
-          <div class="wide"><label class="field-label">{{ $t('aprs.content') }}</label><input v-model="form.message" class="input" placeholder="Hello from UV-K10 Pro" /></div>
+          <div class="wide"><label class="field-label">{{ $t('aprs.content') }}</label><input v-model="form.message" class="input" :placeholder="$t('aprs.contentPlaceholder')" /></div>
+          <div><label class="field-label">{{ $t('aprs.encoding') }}</label>
+            <select v-model="form.encoding" class="input">
+              <option v-for="opt in ENC_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+            </select>
+          </div>
         </div>
         <div class="row" style="margin-top:16px">
           <t-button variant="outline" @click="preview">{{ $t('aprs.preview') }}</t-button>

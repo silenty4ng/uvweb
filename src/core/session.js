@@ -5,6 +5,13 @@
 const STORAGE_KEY = 'uvk10p-session-v1'
 export const LAYOUT_VERSION = 'uvk10p-999x64-v1'
 
+/** 文本字符编码方案默认值：APRS 两个字段与预设短信默认 ASCII */
+export const DEFAULT_TEXT_ENCODINGS = {
+  aprsText: 'ascii',
+  aprsAutoReplyText: 'ascii',
+  preMsg: 'ascii'
+}
+
 function defaultSession() {
   return {
     layoutVersion: LAYOUT_VERSION,
@@ -14,6 +21,7 @@ function defaultSession() {
     settings: null,
     fm: null,
     logo: null,
+    textEncodings: Object.assign({}, DEFAULT_TEXT_ENCODINGS),
     syncedAt: { channels: 0, settings: 0, vfo: 0, fm: 0 },
     lastWriteAt: { channels: 0, settings: 0, vfo: 0, fm: 0 }
   }
@@ -76,6 +84,7 @@ function unpack(raw) {
   }
   const base = defaultSession()
   return Object.assign(base, revive(raw), {
+    textEncodings: Object.assign({}, DEFAULT_TEXT_ENCODINGS, raw.textEncodings || {}),
     syncedAt: Object.assign(base.syncedAt, raw.syncedAt || {}),
     lastWriteAt: Object.assign(base.lastWriteAt, raw.lastWriteAt || {})
   })

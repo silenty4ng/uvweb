@@ -185,6 +185,101 @@ function writeBytes(target, offset, len, str) {
   return pos
 }
 
-module.exports = { GB18030_ROWS, GB18030_4BYTE_SEGMENTS, decodeBytes, encodeString, writeBytes }
+/* ---------------------------- UTF-8 ---------------------------- */
+
+/** UTF-8 解码固定长度字段（0x00/0xFF 视为结束填充，非法序列输出 '?'） */
+function decodeUtf8Bytes(bytes, offset, len) {
+  const b = bytes
+  const start = offset || 0
+  const end = Math.min(b.length, start + (len == null ? b.length : len))
+  let out = ''
+  let i = start
+  while (i < end) {
+    const c = b[i]
+    if (c === 0x00 || c === 0xFF) break
+    if (c < 0x80) { out += String.fromCharCode(c); i += 1; continue }
+    let seq = 0
+    let cp = 0
+    if (c >= 0xC2 && c <= 0xDF) { seq = 1; cp = c & 0x1F }
+    else if (c >= 0xE0 && c <= 0xEF) { seq = 2; cp = c & 0x0F }
+    else if (c >= 0xF0 && c <= 0xF4) { seq = 3; cp = c & 0x07 }
+    else { out += '?'; i += 1; continue }
+    if (i + seq >= end) { out += '?'; i += 1; continue }
+    let ok = true
+    for (let k = 1; k <= seq; k++) {
+      const cb = b[i + k]
+      if ((cb & 0xC0) !== 0x80) { ok = false; break }
+      cp = (cp << 6) | (cb & 0x3F)
+    }
+    if (!ok) { out += '?'; i += 1; continue }
+    if (cp >= 0x10000) {
+      cp -= 0x10000
+      out += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF))
+    } else {
+      out += String.fromCharCode(cp)
+    }
+    i += seq + 1
+  }
+  return out.replace(/[\u3000 ]+$/, '').trim()
+}
+
+/** UTF-8 编码为字节数组（代理对合并为四字节序列） */
+function encodeUtf8String(str) {
+  const s = String(str == null ? '' : str)
+  const out = []
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i)
+    if (code === 0) continue
+    if (code < 0x80) { out.push(code); continue }
+    if (code < 0x800) { out.push(0xC0 | (code >> 6), 0x80 | (code & 0x3F)); continue }
+    if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
+      const lo = s.charCodeAt(i + 1)
+      if (lo >= 0xDC00 && lo <= 0xDFFF) {
+        const cp = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00)
+        out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F))
+        i++
+        continue
+      }
+    }
+    out.push(0xE0 | (code >> 12), 0x80 | ((code >> 6) & 0x3F), 0x80 | (code & 0x3F))
+  }
+  return out
+}
+
+/** UTF-8 写入定长字段：不足补 0x00，超出按字节截断且不切断字符 */
+function writeUtf8Bytes(target, offset, len, str) {
+  target.fill(0, offset, offset + len)
+  const s = String(str == null ? '' : str)
+  let pos = 0
+  const push = arr => {
+    if (pos + arr.length > len) return false
+    for (let k = 0; k < arr.length; k++) target[offset + pos + k] = arr[k]
+    pos += arr.length
+    return true
+  }
+  for (let i = 0; i < s.length && pos < len; i++) {
+    const code = s.charCodeAt(i)
+    if (code === 0) continue
+    if (code < 0x80) { if (!push([code])) break; continue }
+    if (code < 0x800) { if (!push([0xC0 | (code >> 6), 0x80 | (code & 0x3F)])) break; continue }
+    if (code >= 0xD800 && code <= 0xDBFF && i + 1 < s.length) {
+      const lo = s.charCodeAt(i + 1)
+      if (lo >= 0xDC00 && lo <= 0xDFFF) {
+        const cp = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00)
+        if (!push([0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F)])) break
+        i++
+        continue
+      }
+    }
+    if (!push([0xE0 | (code >> 12), 0x80 | ((code >> 6) & 0x3F), 0x80 | (code & 0x3F)])) break
+  }
+  return pos
+}
+
+module.exports = {
+  GB18030_ROWS, GB18030_4BYTE_SEGMENTS,
+  decodeBytes, encodeString, writeBytes,
+  decodeUtf8Bytes, encodeUtf8String, writeUtf8Bytes
+}
 
 export default module.exports

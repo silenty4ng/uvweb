@@ -134,14 +134,15 @@ export async function readSettings(transport, options = {}) {
   }
   const scanRaw = await transport.readBlocks(T.scan.addr, T.scan.count * T.scan.size, { owner: options.owner })
   const smsRaw = await transport.readBlocks(PRE_MSG.addr, PRE_MSG.count * PRE_MSG.size, { owner: options.owner })
-  const values = K8.decodeSettings(blocks)
+  const encodings = session.getSession().textEncodings
+  const values = K8.decodeSettings(blocks, encodings)
   session.set({
     settings: {
       values,
       blocks,
       scan: K8.decodeScan(scanRaw),
       scanRaw,
-      sms: K8.decodePreMessages(smsRaw),
+      sms: K8.decodePreMessages(smsRaw, encodings.preMsg),
       smsRaw
     },
     syncedAt: Object.assign({}, session.getSession().syncedAt, { settings: Date.now() })
@@ -155,7 +156,8 @@ export async function writeSettings(transport, options = {}) {
   if (!settings) throw new Error('请先从设备读取设置')
   const password = K8.checkPassword(settings.values.powerOnPassword)
   if (password.error) throw new Error('开机密码无效：' + password.error)
-  const blocks = K8.encodeSettings(settings.values, settings.blocks)
+  const encodings = state.textEncodings
+  const blocks = K8.encodeSettings(settings.values, settings.blocks, encodings)
   if (options.contactsDtmf?.length) blocks[K8.ADDR.dtmfContact] = K8.encodeContacts(options.contactsDtmf, K8.TABLES.dtmfContact.count)
   if (options.contactsTone5?.length) blocks[K8.ADDR.tone5Contact] = K8.encodeContacts(options.contactsTone5, K8.TABLES.tone5Contact.count)
   if (options.lockFreq?.length) {
@@ -182,7 +184,7 @@ export async function writeSettings(transport, options = {}) {
     session.set({ settings: Object.assign({}, settings, { scan: K8.decodeScan(scanRaw), scanRaw }) })
   }
   if (settings.smsRaw) {
-    const smsRaw = K8.encodePreMessages(settings.sms || [], settings.smsRaw)
+    const smsRaw = K8.encodePreMessages(settings.sms || [], settings.smsRaw, encodings.preMsg)
     if (!sameBytes(smsRaw, settings.smsRaw)) {
       await transport.writeBlocks(PRE_MSG.addr, smsRaw, { owner: options.owner, chunk: 128 })
     }
