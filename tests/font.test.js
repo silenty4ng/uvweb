@@ -6,7 +6,7 @@ const u32 = (value) => [value & 0xFF, (value >>> 8) & 0xFF, (value >>> 16) & 0xF
 
 /**
  * 按 v3 头部造一个最小字库：各区域偏移连续，
- * 数据长度与文件大小一致，+0x48 为 K10 列页标记。
+ * 数据长度与文件大小一致，+0x48 为 K10Pro 列页标记。
  */
 function buildFont(options = {}) {
   const {

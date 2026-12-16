@@ -15,7 +15,7 @@
  *   +0x2c u32 data_len         +0x30 u32 base_count2
  *   +0x34 u32 base_off         +0x38 u32 offset_off（长度表）
  *   +0x3c u32 index_stride     +0x40 u32 ckpt_off
- *   +0x44 u32 ckpt_interval    +0x48 u8  layout（1 = K10 列页）
+ *   +0x44 u32 ckpt_interval    +0x48 u8  layout（1 = K10Pro 列页）
  */
 
 export const FONT_ADDR = 0x0D7000
@@ -40,7 +40,7 @@ export function readMagic(bytes) {
 }
 
 /**
- * 解析并校验字库文件。只接受已转换的 K10 列页布局，
+ * 解析并校验字库文件。只接受已转换的 K10Pro 列页布局，
  * 避免把源码布局（行字）写进设备后无法显示。
  */
 export function parseFont(input) {
@@ -78,7 +78,7 @@ export function parseFont(input) {
     throw new Error(`字库烧写地址为 0x${fontBase.toString(16).toUpperCase()}，本机应为 0x${FONT_ADDR.toString(16).toUpperCase()}`)
   }
   if (layout !== 1) {
-    throw new Error('该字库仍是源码行字布局，请使用已转换的 gb18030_l1_font_k10.bin')
+    throw new Error('该字库仍是源码行字布局，请使用已转换的 GB18030_L1_FONT_K10.BIN')
   }
   const end = FONT_ADDR + bytes.length
   if (end > FONT_LIMIT) {

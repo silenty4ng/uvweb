@@ -10,12 +10,10 @@ import font from '../core/font.js'
 
 const { t } = useI18n()
 
-const RELEASE_URL = 'https://github.com/silenty4ng/uv-k10pro-gb18030-firmware/releases/tag/v8.01.49'
+const RELEASE_BASE = 'https://github.com/silenty4ng/uv-k10pro-gb18030-firmware/releases'
 // 内置文件位于 public/builtin，构建时原样复制；升级发布版本时替换这两个文件即可
-const BUILTIN_FW = 'K10PRO_CHI_v8.01.49_gb18030.bin'
-const BUILTIN_FONT = 'gb18030_l1_font_k10.bin'
-// 发布包中中文增强固件的载荷长度：文件 121,494 B 去掉 16B 版本串与 2B CRC
-const FW_GB_PAYLOAD = 121476
+const BUILTIN_FW = 'K10PRO_CHI_V8.01.53_GB18030.BIN'
+const BUILTIN_FONT = 'GB18030_L1_FONT_K10.BIN'
 
 const store = useAppStore()
 const isCompact = useCompactViewport()
@@ -28,8 +26,14 @@ const running = ref('')
 const bleFont = computed(() => store.mode === 'ble' && !isMock.value)
 const fwFile = ref(null)
 const fwParsed = ref(null)
+const builtinFwVersion = ref('')
+const builtinFwPayload = ref(0)
+const releaseTag = computed(() => (builtinFwVersion.value ? `v${builtinFwVersion.value}` : ''))
+const releaseUrl = computed(() => (releaseTag.value ? `${RELEASE_BASE}/tag/${releaseTag.value}` : RELEASE_BASE))
 const fwIdentified = computed(() => (
-  fwParsed.value?.version === '8.01.49' && fwParsed.value?.payloadSize === FW_GB_PAYLOAD
+  !!builtinFwVersion.value &&
+  fwParsed.value?.version === builtinFwVersion.value &&
+  fwParsed.value?.payloadSize === builtinFwPayload.value
 ))
 
 const fontFile = ref(null)
@@ -55,6 +59,8 @@ async function useBuiltinFirmware() {
   try {
     const bytes = await fetchBuiltin(BUILTIN_FW)
     fwParsed.value = firmware.parseFirmware(bytes)
+    builtinFwVersion.value = fwParsed.value.version
+    builtinFwPayload.value = fwParsed.value.payloadSize
     fwFile.value = {
       name: BUILTIN_FW,
       size: fwParsed.value.fileSize,
@@ -65,6 +71,8 @@ async function useBuiltinFirmware() {
   } catch (err) {
     fwParsed.value = null
     fwFile.value = null
+    builtinFwVersion.value = ''
+    builtinFwPayload.value = 0
     MessagePlugin.error(t('gb18030.builtInLoadFailed', { msg: err.message }))
   }
 }
@@ -183,7 +191,7 @@ function startFont() {
               <div>
                 <strong>{{ $t('gb18030.step1Title') }}</strong>
                 <i18n-t keypath="gb18030.step1Desc" tag="p">
-                  <template #code><code>K10PRO_CHI_v8.01.49_gb18030.bin</code></template>
+                  <template #code><code>K10PRO_CHI_V8.01.53_GB18030.BIN</code></template>
                 </i18n-t>
               </div>
             </div>
@@ -192,7 +200,7 @@ function startFont() {
               <div>
                 <strong>{{ $t('gb18030.step2Title') }}</strong>
                 <i18n-t keypath="gb18030.step2Desc" tag="p">
-                  <template #code><code>gb18030_l1_font_k10.bin</code></template>
+                  <template #code><code>GB18030_L1_FONT_K10.BIN</code></template>
                 </i18n-t>
               </div>
             </div>
@@ -200,7 +208,7 @@ function startFont() {
           <p class="tips">
             {{ $t('gb18030.tips1') }}
             {{ $t('gb18030.tips2') }}
-            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">GitHub Release v8.01.49</a>。
+            <a class="inline-link" :href="releaseUrl" target="_blank" rel="noopener">GitHub Release {{ releaseTag }}</a>。
           </p>
         </t-space>
       </t-card>
@@ -209,8 +217,8 @@ function startFont() {
         <t-space direction="vertical" size="medium" style="width: 100%">
           <div class="row">
             <t-tag v-if="fwParsed" theme="success" variant="light">{{ $t('gb18030.tagBuiltin') }}</t-tag>
-            <span class="muted">Release v8.01.49</span>
-            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">{{ $t('gb18030.source') }}</a>
+            <span class="muted">Release {{ releaseTag }}</span>
+            <a class="inline-link" :href="releaseUrl" target="_blank" rel="noopener">{{ $t('gb18030.source') }}</a>
           </div>
           <div class="drop-zone">
             <strong>{{ fwFile ? fwFile.name : $t('gb18030.loadingBuiltIn') }}</strong>
@@ -224,7 +232,7 @@ function startFont() {
             <t-descriptions-item :label="$t('gb18030.chunks')">{{ fwParsed ? `${fwParsed.blocks} × 256 B` : '-' }}</t-descriptions-item>
             <t-descriptions-item :label="$t('gb18030.identify')" :span="2">
               <template v-if="fwParsed">
-                <t-tag v-if="fwIdentified" theme="success" variant="light">{{ $t('gb18030.statusFwOk') }}</t-tag>
+                <t-tag v-if="fwIdentified" theme="success" variant="light">{{ $t('gb18030.statusFwOk', { version: fwParsed.version }) }}</t-tag>
                 <t-tag v-else theme="warning" variant="light">{{ $t('gb18030.statusGeneric') }}</t-tag>
               </template>
               <template v-else>{{ $t('gb18030.statusNone') }}</template>
@@ -245,8 +253,8 @@ function startFont() {
         <t-space direction="vertical" size="medium" style="width: 100%">
           <div class="row">
             <t-tag v-if="fontParsed" theme="success" variant="light">{{ $t('gb18030.tagBuiltin') }}</t-tag>
-            <span class="muted">Release v8.01.49</span>
-            <a class="inline-link" :href="RELEASE_URL" target="_blank" rel="noopener">{{ $t('gb18030.source') }}</a>
+            <span class="muted">Release {{ releaseTag }}</span>
+            <a class="inline-link" :href="releaseUrl" target="_blank" rel="noopener">{{ $t('gb18030.source') }}</a>
           </div>
           <div class="drop-zone">
             <strong>{{ fontFile ? fontFile.name : $t('gb18030.loadingBuiltInFont') }}</strong>
