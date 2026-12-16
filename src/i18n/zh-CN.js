@@ -591,7 +591,7 @@ export default {
     subFwBuiltin: '内置文件已校验，可直接刷入',
     subFontBuiltin: '内置字库已校验，可直接写入',
     subNone: '文件不会上传，只在本地解析',
-    subFontNeed: '必须是 GB18030_L1_FONT_K10.BIN（K10Pro 列页布局）',
+    subFontNeed: '必须是 GB18030_L1_FONT_K10PRO.BIN（K10Pro 列页布局）',
     fwVersion: '固件版本',
     fileSize: '文件大小',
     writeData: '写入数据',

@@ -13,7 +13,7 @@ const { t } = useI18n()
 const RELEASE_BASE = 'https://github.com/silenty4ng/uv-k10pro-gb18030-firmware/releases'
 // 内置文件位于 public/builtin，构建时原样复制；升级发布版本时替换这两个文件即可
 const BUILTIN_FW = 'K10PRO_CHI_V8.01.53_GB18030.BIN'
-const BUILTIN_FONT = 'GB18030_L1_FONT_K10.BIN'
+const BUILTIN_FONT = 'GB18030_L1_FONT_K10PRO.BIN'
 
 const store = useAppStore()
 const isCompact = useCompactViewport()
@@ -200,7 +200,7 @@ function startFont() {
               <div>
                 <strong>{{ $t('gb18030.step2Title') }}</strong>
                 <i18n-t keypath="gb18030.step2Desc" tag="p">
-                  <template #code><code>GB18030_L1_FONT_K10.BIN</code></template>
+                  <template #code><code>GB18030_L1_FONT_K10PRO.BIN</code></template>
                 </i18n-t>
               </div>
             </div>

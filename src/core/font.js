@@ -78,7 +78,7 @@ export function parseFont(input) {
     throw new Error(`字库烧写地址为 0x${fontBase.toString(16).toUpperCase()}，本机应为 0x${FONT_ADDR.toString(16).toUpperCase()}`)
   }
   if (layout !== 1) {
-    throw new Error('该字库仍是源码行字布局，请使用已转换的 GB18030_L1_FONT_K10.BIN')
+    throw new Error('该字库仍是源码行字布局，请使用已转换的 GB18030_L1_FONT_K10PRO.BIN')
   }
   const end = FONT_ADDR + bytes.length
   if (end > FONT_LIMIT) {

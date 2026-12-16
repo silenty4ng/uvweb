@@ -19,7 +19,7 @@ describe('内置固件与字库', () => {
   })
 
   it('内置字库为 K10Pro 列页布局且在可用区内', () => {
-    const bytes = builtin('GB18030_L1_FONT_K10.BIN')
+    const bytes = builtin('GB18030_L1_FONT_K10PRO.BIN')
     assert.strictEqual(bytes.length, 781136)
     const info = Font.parseFont(bytes)
     assert.strictEqual(info.glyphs, 29259)
