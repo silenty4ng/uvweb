@@ -8,6 +8,7 @@ import { runOnce } from '../core/transport/index.js'
 import { readFm, writeFm } from '../core/operations.js'
 import * as session from '../core/session.js'
 import K8 from '../core/layout.js'
+import { sortFmSlots } from '../core/sort.js'
 import { tl } from '../i18n'
 
 const { t } = useI18n()
@@ -22,6 +23,11 @@ const editing = ref(-1)
 const editVisible = ref(false)
 const form = reactive({ freq: '', demode: 0, bfo: 0 })
 const loading = computed(() => store.operation.active)
+const sortKey = ref('freq')
+const sortOptions = computed(() => [
+  { value: 'freq', label: t('sort.freq') },
+  { value: 'demode', label: t('sort.demode') }
+])
 const group = computed(() => K8.fmGroup(active.value))
 const channelOptions = computed(() => (group.value.key === 'sw' ? K8.OPTIONS.swChannel : K8.OPTIONS.fmChannel))
 const configFields = computed(() => {
@@ -114,6 +120,14 @@ function clearSlot(index) {
   commit(next, t('fm.slotCleared'))
 }
 
+/** 自动排序：VFO 槽保持原位，空槽沉到末尾 */
+function applySort(desc = false) {
+  if (!raw.value.length) return
+  const next = sortFmSlots(raw.value, group.value, sortKey.value, desc)
+  const keyLabel = sortOptions.value.find((o) => o.value === sortKey.value)?.label || ''
+  commit(next, t('sort.done', { key: keyLabel, order: t(desc ? 'sort.desc' : 'sort.asc') }))
+}
+
 function saveConfig() {
   const next = new Uint8Array(raw.value)
   if (!K8.encodeFmConfig(next, group.value, config)) {
@@ -171,6 +185,16 @@ function onConfigChange(key, event) {
     </t-dialog>
 
     <t-card :title="$t('fm.slotsTitle', { group: tl(group.label), count: slots.length })">
+      <template #actions>
+        <div class="row">
+          <select v-model="sortKey" class="input short" :aria-label="$t('sort.by')">
+            <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <t-button size="small" variant="outline" :disabled="!slots.length" @click="applySort(false)">{{ $t('sort.asc') }}</t-button>
+          <t-button size="small" variant="outline" :disabled="!slots.length" @click="applySort(true)">{{ $t('sort.desc') }}</t-button>
+        </div>
+      </template>
+      <p class="tips">{{ $t('sort.fmTip') }}</p>
       <div v-if="!slots.length" class="muted">{{ $t('fm.empty') }}</div>
       <div v-else class="chips">
         <div v-for="item in slots" :key="item.index" class="slot" :class="{ empty: item.empty, vfo: item.isVfo }">

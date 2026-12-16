@@ -1025,5 +1025,20 @@ export default {
     linkCopied: 'Import link copied',
     copyFailed: 'Copy failed: ',
     shareTip: 'Send this number to a friend; they enter it on the “Share Code” page to import. The export link carries the code and type.'
+  },
+  sort: {
+    title: 'Auto sort',
+    by: 'Sort by',
+    asc: 'Ascending',
+    desc: 'Descending',
+    name: 'Name',
+    rx: 'RX frequency',
+    tx: 'TX frequency',
+    freq: 'Frequency',
+    demode: 'Demod',
+    power: 'Power',
+    index: 'Slot',
+    done: 'Sorted by {key} ({order}); write to device to apply',
+    fmTip: 'Sorting only changes the local cache: the VFO slot stays put and empty slots move to the end.'
   }
 }

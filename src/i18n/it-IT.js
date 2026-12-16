@@ -1018,5 +1018,20 @@ export default {
     linkCopied: 'Link di importazione copiato',
     copyFailed: 'Copia fallita: ',
     shareTip: 'Invia questa sequenza di cifre a un amico, che la inserisce nella pagina "Codice di condivisione" per importare; il link di esportazione include codice e tipo.'
+  },
+  sort: {
+    title: 'Ordinamento automatico',
+    by: 'Ordina per',
+    asc: 'Crescente',
+    desc: 'Decrescente',
+    name: 'Nome',
+    rx: 'Frequenza RX',
+    tx: 'Frequenza TX',
+    freq: 'Frequenza',
+    demode: 'Demodulazione',
+    power: 'Potenza',
+    index: 'Numero',
+    done: 'Ordinato per {key} ({order}); applicare scrivendo sul dispositivo',
+    fmTip: 'L\'ordinamento modifica solo la cache locale: lo slot VFO resta fermo e gli slot vuoti vanno in fondo.'
   }
 }

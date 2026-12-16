@@ -12,6 +12,7 @@ import {
 } from '../core/channel-excel.js'
 import * as session from '../core/session.js'
 import K8 from '../core/layout.js'
+import { sortChannels } from '../core/sort.js'
 import { tl } from '../i18n'
 
 const { t } = useI18n()
@@ -26,6 +27,12 @@ const shareOpen = ref(false)
 const shareIndex = ref(null)
 const excelBusy = ref(false)
 const fileInput = ref(null)
+const sortKey = ref('name')
+const sortOptions = computed(() => [
+  { value: 'name', label: t('sort.name') },
+  { value: 'rx', label: t('sort.rx') },
+  { value: 'tx', label: t('sort.tx') }
+])
 
 const shareTitle = computed(() => (shareIndex.value == null
   ? t('channels.shareTitleAll')
@@ -118,29 +125,19 @@ function remove(index) {
 }
 
 /**
- * 与小程序一致的“插入式”移动：把信道抽出来后插入目标槽位，
- * 目标位置与它之间的信道依次平移，并按新顺序重建原始 64B 与标志表，
- * 保证未在界面暴露的字段跟着信道一起走。
+ * 按给定顺序重建 64B 记录与标志表。每项仍带原 index，用于从原始块里
+ * 取出该信道的全部字段（含界面未暴露的字段），再整体写到新槽位。
  */
-function applyMove(from, to) {
+function persistOrder(ordered) {
   const state = session.getSession()
   const size = K8.TABLES.channel.size
   const total = K8.TABLES.channel.count
-  const source = state.channels || []
   const oldRecords = state.channelRaw?.records ? new Uint8Array(state.channelRaw.records) : null
-
-  // 999 个槽位保持原位（未使用的空槽为 null），只移动已用信道
-  const slots = []
-  const byIndex = new Map(source.map((ch) => [Number(ch.index), ch]))
-  for (let i = 0; i < total; i++) slots.push(byIndex.get(i) || null)
-  const moved = slots.splice(from, 1)[0]
-  if (!moved) return false
-  slots.splice(to, 0, moved)
 
   const records = new Uint8Array(total * size)
   const flags = new Uint8Array(K8.TABLES.flag.count).fill(0xFF)
   const channels = []
-  slots.forEach((slot, i) => {
+  ordered.forEach((slot, i) => {
     if (!slot) return
     const oldIndex = Number(slot.index)
     const base = oldRecords ? oldRecords.slice(oldIndex * size, (oldIndex + 1) * size) : null
@@ -151,6 +148,33 @@ function applyMove(from, to) {
   })
   session.set({ channels, channelRaw: { records, flags } })
   refresh()
+}
+
+/** 自动排序：按所选字段重排本地缓存，写入设备后生效 */
+function applySort(desc = false) {
+  if (!channels.value.length) return
+  persistOrder(sortChannels(channels.value, sortKey.value, desc))
+  page.value = 1
+  const keyLabel = sortOptions.value.find((o) => o.value === sortKey.value)?.label || ''
+  MessagePlugin.success(t('sort.done', { key: keyLabel, order: t(desc ? 'sort.desc' : 'sort.asc') }))
+}
+
+/**
+ * 与小程序一致的“插入式”移动：把信道抽出来后插入目标槽位，
+ * 目标位置与它之间的信道依次平移，并按新顺序重建原始 64B 与标志表，
+ * 保证未在界面暴露的字段跟着信道一起走。
+ */
+function applyMove(from, to) {
+  const total = K8.TABLES.channel.count
+  const source = session.getSession().channels || []
+  // 999 个槽位保持原位（未使用的空槽为 null），只移动已用信道
+  const slots = []
+  const byIndex = new Map(source.map((ch) => [Number(ch.index), ch]))
+  for (let i = 0; i < total; i++) slots.push(byIndex.get(i) || null)
+  const moved = slots.splice(from, 1)[0]
+  if (!moved) return false
+  slots.splice(to, 0, moved)
+  persistOrder(slots)
   MessagePlugin.success(t('channels.reordered'))
   return true
 }
@@ -340,6 +364,13 @@ function clearAll() {
         <span class="pager-num">{{ $t('channels.pageInfo', { page, pages: pageCount }) }}</span>
         <t-button size="small" variant="outline" :disabled="page >= pageCount" @click="page++">{{ $t('channels.nextPage') }}</t-button>
         <span class="muted">{{ $t('channels.showing', { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, slots.length) }) }}</span>
+        <div class="pager-sort" :title="$t('sort.title')">
+          <select v-model="sortKey" class="input short" :aria-label="$t('sort.by')">
+            <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+          <t-button size="small" variant="outline" :disabled="!usedCount" @click="applySort(false)">{{ $t('sort.asc') }}</t-button>
+          <t-button size="small" variant="outline" :disabled="!usedCount" @click="applySort(true)">{{ $t('sort.desc') }}</t-button>
+        </div>
       </div>
       <div class="table-wrap">
       <table class="grid">
@@ -417,6 +448,8 @@ function clearAll() {
   .tool-group :deep(.t-space-item) { max-width: 100%; }
 }
 .pager { padding: 2px 2px 14px; gap: 12px; }
+.pager-sort { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.pager-sort select.input { height: 30px; padding: 0 8px; }
 .pager-num { color: var(--uv-muted); font-size: 12.5px; }
 .pager-num strong { color: var(--uv-ink); font-weight: 600; }
 .drag-col { width: 24px; padding-left: 8px; padding-right: 0; }

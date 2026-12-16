@@ -671,5 +671,20 @@ export default {
     linkCopied: '导入链接已复制',
     copyFailed: '复制失败：',
     shareTip: '把这串数字发给好友，对方在「分享码」页输入即可导入；导出链接会带上分享码与类型。'
+  },
+  sort: {
+    title: '自动排序',
+    by: '排序字段',
+    asc: '升序',
+    desc: '降序',
+    name: '名称',
+    rx: '接收频率',
+    tx: '发射频率',
+    freq: '频率',
+    demode: '解调方式',
+    power: '功率',
+    index: '序号',
+    done: '已按 {key}（{order}）排序，写入设备后生效',
+    fmTip: '排序只调整本地缓存：VFO 槽保持原位，空槽排到末尾。'
   }
 }

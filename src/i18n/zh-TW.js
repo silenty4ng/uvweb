@@ -1019,5 +1019,20 @@ export default {
     linkCopied: '匯入連結已複製',
     copyFailed: '複製失敗：',
     shareTip: '把這串數字發給好友，對方在「分享碼」頁輸入即可匯入；匯出連結會帶上分享碼與類型。'
+  },
+  sort: {
+    title: '自動排序',
+    by: '排序欄位',
+    asc: '升序',
+    desc: '降序',
+    name: '名稱',
+    rx: '接收頻率',
+    tx: '發射頻率',
+    freq: '頻率',
+    demode: '調變方式',
+    power: '功率',
+    index: '序號',
+    done: '已按 {key}（{order}）排序，寫入裝置後生效',
+    fmTip: '排序只調整本機快取：VFO 槽保持原位，空槽排到末尾。'
   }
 }
