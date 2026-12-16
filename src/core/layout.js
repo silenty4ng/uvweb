@@ -238,8 +238,8 @@ const OPTIONS = {
   // CPS gen_autobacklight_Items / APK auto_backlight_mode_option：关闭 / 1-5s / 10-30s / 常开，共 12 项
   backlight: ['关闭', '1s', '2s', '3s', '4s', '5s',
     '10s', '15s', '20s', '25s', '30s', '背光常开'],
-  // APK channel_show_mode_option
-  channelDisplay: ['显示信道频率', '显示信道ID', '显示信道名称'],
+  // APK channel_show_mode_option；索引 3 为扩展项：显示频率+名称
+  channelDisplay: ['显示信道频率', '显示信道ID', '显示信道名称', '显示频率+名称'],
   // CPS gen_vox_Items()：关闭 + 1..10。设备存 vox_lvl = 0..9，显示值 = vox_lvl + 1，
   // 所以标签从 1 起（开关由 voxSwitch 单独控制，等价于 CPS 的“关闭”项）
   voxLevel: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],

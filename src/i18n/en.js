@@ -24,6 +24,7 @@ export const sourceLabels = {
   '显示信道频率': 'Show Frequency',
   '显示信道ID': 'Show Channel ID',
   '显示信道名称': 'Show Channel Name',
+  '显示频率+名称': 'Show Frequency + Name',
   '超时恢复': 'Timeout Restore',
   '载波消失恢复': 'Carrier Loss Restore',
   '扫描停止': 'Scan Stop',

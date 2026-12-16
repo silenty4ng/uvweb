@@ -24,6 +24,7 @@ export const sourceLabels = {
   '显示信道频率': 'Mostra frequenza canale',
   '显示信道ID': 'Mostra ID canale',
   '显示信道名称': 'Mostra nome canale',
+  '显示频率+名称': 'Mostra frequenza + nome',
   '超时恢复': 'Ripristino su timeout',
   '载波消失恢复': 'Ripristino alla perdita di portante',
   '扫描停止': 'Arresto scansione',
