@@ -771,7 +771,7 @@ export default {
     recipient: 'Recipient',
     path: 'Path',
     content: 'Message',
-    contentPlaceholder: 'For Chinese select GB18030 or UTF-8; | ~ { are filtered',
+    contentPlaceholder: "For Chinese select GB18030 or UTF-8; {'|'} ~ {'{'} are filtered",
     encoding: 'Character encoding',
     preview: 'Preview frame',
     send: 'Send to device',

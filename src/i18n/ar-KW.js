@@ -764,7 +764,7 @@ export default {
     recipient: 'المستلم',
     path: 'المسار',
     content: 'محتوى الرسالة',
-    contentPlaceholder: 'للصينية اختر GB18030 أو UTF-8؛ تتم إزالة | ~ {',
+    contentPlaceholder: "للصينية اختر GB18030 أو UTF-8؛ تتم إزالة {'|'} ~ {'{'}",
     encoding: 'ترميز الأحرف',
     preview: 'معاينة الإطار',
     send: 'إرسال إلى الجهاز',

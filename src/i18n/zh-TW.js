@@ -765,7 +765,7 @@ export default {
     recipient: '收件人',
     path: '路徑',
     content: '訊息內容',
-    contentPlaceholder: '中文請選 GB18030 或 UTF-8；| ~ { 會被過濾',
+    contentPlaceholder: "中文請選 GB18030 或 UTF-8；{'|'} ~ {'{'} 會被過濾",
     encoding: '字元編碼方案',
     preview: '預覽訊框',
     send: '傳送到裝置',

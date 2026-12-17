@@ -416,7 +416,7 @@ export default {
     recipient: '收件人',
     path: '路径',
     content: '消息内容',
-    contentPlaceholder: '中文请选 GB18030 或 UTF-8；| ~ { 会被过滤',
+    contentPlaceholder: "中文请选 GB18030 或 UTF-8；{'|'} ~ {'{'} 会被过滤",
     encoding: '字符编码方案',
     preview: '预览帧',
     send: '发送到设备',

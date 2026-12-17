@@ -764,7 +764,7 @@ export default {
     recipient: 'Destinatario',
     path: 'Percorso',
     content: 'Contenuto messaggio',
-    contentPlaceholder: 'Per il cinese seleziona GB18030 o UTF-8; | ~ { vengono rimossi',
+    contentPlaceholder: "Per il cinese seleziona GB18030 o UTF-8; {'|'} ~ {'{'} vengono rimossi",
     encoding: 'Codifica caratteri',
     preview: 'Anteprima frame',
     send: 'Invia al dispositivo',

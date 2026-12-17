@@ -762,7 +762,7 @@ export default {
     recipient: '수신자',
     path: '경로',
     content: '메시지 내용',
-    contentPlaceholder: '중국어는 GB18030 또는 UTF-8 선택；| ~ { 는 제거됨',
+    contentPlaceholder: "중국어는 GB18030 또는 UTF-8 선택；{'|'} ~ {'{'} 는 제거됨",
     encoding: '문자 인코딩',
     preview: '프레임 미리보기',
     send: '장치로 전송',

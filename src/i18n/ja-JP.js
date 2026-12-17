@@ -765,7 +765,7 @@ export default {
     recipient: '宛先',
     path: 'パス',
     content: 'メッセージ内容',
-    contentPlaceholder: '中文は GB18030 または UTF-8 を選択；| ~ { は除去されます',
+    contentPlaceholder: "中文は GB18030 または UTF-8 を選択；{'|'} ~ {'{'} は除去されます",
     encoding: '文字エンコーディング',
     preview: 'フレームをプレビュー',
     send: '機器に送信',
