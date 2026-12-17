@@ -190,7 +190,7 @@ function startFont() {
               <span class="order-no">1</span>
               <div>
                 <strong>{{ $t('gb18030.step1Title') }}</strong>
-                <i18n-t keypath="gb18030.step1Desc" tag="p">
+                <i18n-t scope="global" keypath="gb18030.step1Desc" tag="p">
                   <template #code><code>K10PRO_CHI_V8.01.53_GB18030.BIN</code></template>
                 </i18n-t>
               </div>
@@ -199,7 +199,7 @@ function startFont() {
               <span class="order-no">2</span>
               <div>
                 <strong>{{ $t('gb18030.step2Title') }}</strong>
-                <i18n-t keypath="gb18030.step2Desc" tag="p">
+                <i18n-t scope="global" keypath="gb18030.step2Desc" tag="p">
                   <template #code><code>GB18030_L1_FONT_K10PRO.BIN</code></template>
                 </i18n-t>
               </div>
