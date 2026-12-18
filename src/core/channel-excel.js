@@ -247,7 +247,9 @@ function buildOptionSheet(translate) {
   const validations = keys.map((key, col) => {
     const target = colName(FIELDS.findIndex((field) => field.key === key))
     const source = colName(col)
-    const formula = `'${OPTION_SHEET_NAME}'!$${source}$2:$${source}$${max + 1}`
+    // 每列下拉范围只覆盖本列实际选项数，避免引用到其他列补齐用的空行
+    const count = DROPDOWN_FIELDS[key].length
+    const formula = `'${OPTION_SHEET_NAME}'!$${source}$2:$${source}$${count + 1}`
     return `<dataValidation type="list" allowBlank="1" showInputMessage="1" ` +
       `showErrorMessage="1" errorStyle="stop" sqref="${target}2:${target}${DROPDOWN_LAST_ROW}">` +
       `<formula1>${xmlEscape(formula)}</formula1></dataValidation>`

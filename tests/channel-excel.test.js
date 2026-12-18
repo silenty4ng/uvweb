@@ -164,6 +164,10 @@ describe('信道 Excel 导出导入', () => {
       assert.ok(sheet.includes('type="list"'))
       assert.ok(sheet.includes('sqref="I2:I1001"'))
       assert.ok(sheet.includes('sqref="F2:F1001"'))
+      // 下拉范围按各列实际选项数生成，不引用补齐空行（功率 3 项、亚音 159 项）
+      assert.ok(sheet.includes('&apos;选项&apos;!$C$2:$C$4'))
+      assert.ok(sheet.includes('&apos;选项&apos;!$R$2:$R$160'))
+      assert.ok(sheet.includes('&apos;选项&apos;!$D$2:$D$3'))
       const options = strFromU8(files[optionSheet])
       assert.ok(options.includes('高功率 (1)'))
       assert.ok(options.includes('无 (255)'))
