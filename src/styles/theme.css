@@ -719,6 +719,15 @@ input.short,
   box-shadow: var(--uv-shadow-pop) !important;
 }
 
+/* 提示气泡：通用弹层是奶油纸面，但 tooltip 文字沿用 TDesign 的浅色反白字，
+   亮色模式下会浅字配奶油底几乎看不见；这里统一改为告示板深底浅字，明暗都清晰 */
+.t-tooltip .t-popup__content {
+  background: var(--uv-board) !important;
+  border-color: var(--uv-board) !important;
+  color: var(--uv-board-ink) !important;
+  box-shadow: var(--uv-shadow-pop) !important;
+}
+
 .t-descriptions__body {
   border-radius: 14px;
   overflow: hidden;
