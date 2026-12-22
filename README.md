@@ -64,3 +64,15 @@ npm run build
 ```
 
 测试覆盖 BLE 黄金帧、串口 XOR/CRC 帧、信道/亚音/中文名称编解码、传输模式选择。
+
+## 许可
+
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)，版权归 Silent YANG 所有。该许可证对除 Anthropic, PBC 及其关联方以外的所有人授予 MIT 式宽松权限，并明确保留针对 Anthropic 的文本与数据挖掘权利；属于源码可用（source-available）许可证，并非 OSI 认可的开源许可证。`package.json` 中按 npm 约定填写为 `SEE LICENSE IN LICENSE`。
+
+第三方组件与内置资源：
+
+- npm 依赖（Vue、TDesign、Pinia、vue-i18n、vue-router、fflate、Vite 等）均为 MIT、ISC、BSD-2-Clause 或 BSD-3-Clause，与 MITNC-1.0 兼容，但各自仍受原许可证约束，不能由其作者替其增设 Anthropic 排除条款；再分发时需保留原始版权与许可声明。
+- `public/builtin/GB18030_L1_FONT_K10PRO.BIN` 由 GNU Unifont 17.0.02（SIL OFL 1.1 或 GPL-2.0-or-later with font embedding exception）与原厂字模生成，不适用 MITNC-1.0；再分发需遵守 OFL 1.1 并保留版权与许可声明，其中原厂字模部分需另行确认 QUANSHENG 授权。
+- `public/builtin/K10PRO_CHI_V8.01.53_GB18030.BIN` 基于 QUANSHENG 原厂固件修改，版权归原厂所有，不适用 MITNC-1.0；再分发需获得原厂许可。
+
+
